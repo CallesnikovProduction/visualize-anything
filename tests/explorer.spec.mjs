@@ -90,7 +90,9 @@ test('production: settings, resize, named art views, reload and no network', asy
   await info.attach('runtime-errors', { body: JSON.stringify({errors, remote}), contentType: 'application/json' })
 })
 
-test('reduced-motion entry, captured keyboard, four directions, jump, crouch, fall recovery', async ({page}) => {
+test('reduced motion, input, eastern expansion footing and a real fall recovery', async ({page}, info) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({width:660,height:475})
   await page.emulateMedia({reducedMotion:'reduce'})
   await start(page)
   await quality(page, 'low')
@@ -121,9 +123,36 @@ test('reduced-motion entry, captured keyboard, four directions, jump, crouch, fa
   await expect.poll(async() => (await snapshot(page)).player.grounded, {intervals:[40,60,100]}).toBe(false)
   await page.keyboard.up('Space')
   await expect.poll(async() => (await snapshot(page)).player.grounded).toBe(true)
-  await page.keyboard.down('KeyS')
-  await expect.poll(async() => (await snapshot(page)).respawns, {timeout:20_000}).toBe(1)
-  await page.keyboard.up('KeyS')
+  expect((await snapshot(page)).player.yaw).toBeCloseTo(0,3)
+  // A real key press drives the game. At the edge, release in the same in-page
+  // frame so a delayed software-GPU polling round trip cannot overshoot the spur.
+  async function walkTo(key, axis, threshold, sign) {
+    await page.evaluate(({key,axis,threshold,sign}) => {
+      const deadline = performance.now()+45_000
+      function brake(t) {
+        const feet = window.__visualizeQA.snapshot().player.feet
+        if ((feet[axis]-threshold)*sign>0) document.dispatchEvent(new KeyboardEvent('keyup',{code:key,bubbles:true}))
+        else if (t<deadline) requestAnimationFrame(brake)
+      }
+      requestAnimationFrame(brake)
+    },{key,axis,threshold,sign})
+    try {
+      await page.keyboard.down(key)
+      await expect.poll(async() => ((await feet())[axis]-threshold)*sign, {timeout:45_000}).toBeGreaterThan(0)
+    } finally { await page.keyboard.up(key) }
+  }
+  // The east spur joins the old floor within a fixed z band.
+  if ((await feet())[2] > 10.18) await walkTo('KeyW',2,10.18,-1)
+  await walkTo('KeyD',0,9.45,1)
+  const onSpur = await snapshot(page)
+  expect(onSpur.player.grounded).toBe(true)
+  expect(onSpur.player.feet[1]).toBeCloseTo(0,2)
+  expect(onSpur.respawns).toBe(0)
+  await info.attach('east-extension',{body:JSON.stringify(onSpur.player),contentType:'application/json'})
+  try {
+    await page.keyboard.down('KeyD')
+    await expect.poll(async() => (await snapshot(page)).respawns, {timeout:35_000}).toBe(1)
+  } finally { await page.keyboard.up('KeyD') }
   await expect.poll(async() => (await snapshot(page)).recovery).toBe(false)
   expect((await feet())[2]).toBeCloseTo(10.7, 1)
   expect(Math.abs((await snapshot(page)).player.verticalVelocity)).toBeLessThan(.1)
