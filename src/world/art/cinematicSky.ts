@@ -54,15 +54,22 @@ vec3 twilightSky(vec3 ray){
   pigment+=vec3(.127,.055,.215)*rim*coverage*(.53+.73*orchid);
   float edge=smoothstep(.52,.75,m.g*.39+n.g*.36+coverage*.25);
   pigment+=vec3(.167,.073,.252)*edge*bank*orchid;
+  // Broken distant wisps share the two cloud samples. They keep the abyss
+  // behind the island silhouettes from reading as a flat blue backdrop.
+  float skirt=.016+.040*sin(sky.x*31.+.91)+.023*sin(sky.x*73.);
+  float fogBand=exp2(-18.*abs(sky.y-skirt));
+  float wisp=smoothstep(.39,.67,m.r*.52+n.g*.31+m.g*.17);
+  pigment+=vec3(.036,.035,.089)*fogBand*wisp;
   // Stable sparse points of more than one angular size, occluded by the cloud bank.
   vec2 cells=angles*vec2(514.,218.);
   vec2 index=floor(cells);
   float h=starRandom(index), jitter=starRandom(index+vec2(17.,-28.));
   vec2 delta=fract(cells)-vec2(.20+.60*jitter,.20+.60*fract(jitter*13.31));
+  delta.x*=2.18; // Angular cell dimensions differ along longitude and latitude.
   float sharp=dot(delta,delta);
-  float pin=(1.-smoothstep(.005,.044,sharp))*smoothstep(.947,.984,h);
+  float pin=(1.-smoothstep(.005,.044,sharp))*smoothstep(.953,.985,h);
   float giant=step(.997,h)*(1.-smoothstep(.022,.20,sharp));
-  float glints=(pin*.43+giant*.29)*smoothstep(.04,.23,angles.y)*(1.-.86*bank);
+  float glints=(pin*.43+giant*.29)*smoothstep(.09,.25,angles.y)*(1.-.86*bank);
   pigment+=mix(vec3(.54,.70,1.),vec3(1.,.55,.85),jitter)*glints;
   return pigment;
 }`;
