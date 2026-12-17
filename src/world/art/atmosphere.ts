@@ -3,6 +3,7 @@ import type {AtmosphereMode} from '../../core/contracts';
 import {Fabrication,random,TAU} from './fabrication';
 import type {P} from './fabrication';
 import {livingLight} from './livingLight';
+import {CINEMATIC_NIGHT,createCloudField} from './cinematicSky';
 
 /** Direction to the light, shared by the directional light, sky disk and water. */
 export const DAY_SUN_RAY = [.734,.495,-.464] as const;
@@ -10,21 +11,19 @@ const skyFrag = String.raw`
 varying vec3 direction;
 uniform float dusk;
 uniform vec3 sunDirection;
+${CINEMATIC_NIGHT}
 float grain(vec2 p){return fract(cos(dot(p,vec2(19.3,87.3)))*18852.87);}
 float form(vec2 p){
   vec2 a=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   return mix(mix(grain(a),grain(a+vec2(1.,0.)),f.x),mix(grain(a+vec2(0.,1.)),grain(a+1.),f.x),f.y);
 }
-void main() {
-  vec3 ray=normalize(direction);
+vec3 daylightSky(vec3 ray) {
   float horizon=smoothstep(-.21,.74,ray.y);
   float bottom=smoothstep(-.62,.04,ray.y);
   vec3 D=mix(vec3(.249,.489,.603),vec3(.065,.236,.409),horizon);
   float side=smoothstep(-.25,.80,ray.x);
   D=mix(D*.73,D*1.12,side);
   D=mix(vec3(.28,.50,.60),D,bottom);
-  vec3 N=mix(vec3(.22,.177,.36),vec3(.014,.028,.095),horizon);
-  N=mix(vec3(.203,.215,.379),N,bottom);
   vec2 uv=floor(ray.xz*210.)/210.;
   vec2 face=uv*(4.8/(.36+max(-.12,ray.y)));
   float q=form(face*1.43)+form(face*3.2)*.39+form(face*8.91)*.188;
@@ -32,22 +31,29 @@ void main() {
   float alpha=smoothstep(.62,.95,q)*smoothstep(-.19,.02,ray.y);
   vec3 cloud=mix(vec3(.302,.482,.587),vec3(.92,.758,.582),side*(.30+.60*smoothstep(.03,.39,ray.y)));
   D=mix(D,cloud,alpha*(.76+.23*rim));
-  N=mix(N,vec3(.204,.155,.325),alpha*.73);
-  float stars=step(.9984,grain(floor(vec2(atan(ray.x,-ray.z)*849.,ray.y*670.))))*smoothstep(.12,.28,ray.y)*.42;
-  N+=vec3(stars*.56,stars*.7,stars*.97);
   vec3 beam=normalize(sunDirection);
   float halo=pow(max(0.,dot(beam,ray)),17.)*.55;
   float sun=smoothstep(.9986,.99956,dot(beam,ray));
   D+=vec3(.78,.41,.141)*(halo+1.23*sun);
-  gl_FragColor=vec4(mix(D,N,dusk),1.0);
+  return D;
+}
+void main() {
+  vec3 ray=normalize(direction), radiance;
+  if(dusk>=.998)radiance=twilightSky(ray);
+  else {
+    radiance=daylightSky(ray);
+    if(dusk>.002)radiance=mix(radiance,twilightSky(ray),dusk);
+  }
+  gl_FragColor=vec4(radiance,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 export class Atmosphere {
   private readonly starMat=new T.PointsMaterial({color:0xcceffa,size:.043,transparent:true,opacity:.3,depthWrite:false,blending:T.AdditiveBlending});
+  private readonly cloudField=createCloudField();
   private readonly skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:true,
-    uniforms:{dusk:{value:0},sunDirection:{value:new T.Vector3(...DAY_SUN_RAY)}},
+    uniforms:{dusk:{value:0},cloudField:{value:this.cloudField},skyTime:{value:0},sunDirection:{value:new T.Vector3(...DAY_SUN_RAY)}},
     vertexShader:'varying vec3 direction; void main(){direction=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}',fragmentShader:skyFrag});
   private readonly sky = new T.Mesh(new T.SphereGeometry(200,36,18),this.skyMat);
   private readonly layers:T.Points;
@@ -89,17 +95,17 @@ export class Atmosphere {
   setMode(mode:AtmosphereMode){this.target=mode==='daylight'?0:1}
   update(dt:number,elapsed:number){
     this.value+=(this.target-this.value)*(1-Math.exp(-dt*2.42));
-    const t=this.value, sunColor=new T.Color(0xffe1a6).lerp(new T.Color(0x879eda),t);
-    this.skyMat.uniforms.dusk.value=t;
-    this.sun.color.copy(sunColor);this.sun.intensity=2.89-2.23*t;
-    this.hemi.color.setHex(0x8ecbdd).lerp(new T.Color(0x6879ab),t);
-    this.hemi.groundColor.setHex(0x45746c).lerp(new T.Color(0x455983),t);
-    this.hemi.intensity=.965-.11*t;
-    this.fog.color.setHex(0x72b7bb).lerp(new T.Color(0x425077),t);
-    this.fog.density=.0235+.005*t;
+    const t=this.value, sunColor=new T.Color(0xffe1a6).lerp(new T.Color(0x90afe6),t);
+    this.skyMat.uniforms.dusk.value=t;this.skyMat.uniforms.skyTime.value=elapsed;
+    this.sun.color.copy(sunColor);this.sun.intensity=2.89-2.16*t;
+    this.hemi.color.setHex(0x8ecbdd).lerp(new T.Color(0x657cb0),t);
+    this.hemi.groundColor.setHex(0x45746c).lerp(new T.Color(0x3a4a74),t);
+    this.hemi.intensity=.965-.155*t;
+    this.fog.color.setHex(0x72b7bb).lerp(new T.Color(0x465881),t);
+    this.fog.density=.0235+.004*t;
     for(const lamp of this.lamps){
       const accent=lamp.day+(lamp.twilight-lamp.day)*t;
-      lamp.light.intensity=accent*livingLight(elapsed,lamp.phase,lamp.warmth,t);
+      lamp.light.intensity=accent*(1+.19*t*lamp.warmth)*livingLight(elapsed,lamp.phase,lamp.warmth,t);
     }
     this.starMat.opacity=.21+.30*t;
     const xyz=this.layers.geometry.attributes.position;
@@ -111,6 +117,7 @@ export class Atmosphere {
   }
   dispose(){
     this.sun.shadow.dispose();
+    this.cloudField.dispose();
     if(this.scene.fog===this.fog)this.scene.fog=null;
   }
 }

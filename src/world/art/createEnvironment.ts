@@ -10,6 +10,7 @@ import {Waterworks,LilyBeds,shallowGlints} from './water';
 import {plazaSections,sanctuaryFrame,sanctuaryToWorld} from '../layout';
 import {buildExpandedTerraces,buildPlazaLandscape} from './plazaScape';
 import {buildContactOcclusion} from './contactShadows';
+import {buildCinematicRuin} from './cinematicRuin';
 import {buildExtensionUndercut,eastCliffAt} from './islandUndercut';
 
 function banner(f:Fabrication,p:P,shade:number,flip=false){
@@ -180,6 +181,7 @@ class ArcaneEnvironment implements Environment {
   private readonly root = new T.Group();
   private readonly art = new Fabrication(this.root);
   private readonly atmosphere:Atmosphere;
+  private readonly northRuin:ReturnType<typeof buildCinematicRuin>;
   private readonly water:Waterworks;
   private readonly city?:DemoCity;
   private readonly lily?:LilyBeds;
@@ -215,7 +217,8 @@ class ArcaneEnvironment implements Environment {
       if(o.kind==='tree')colossalOak(f,o.position);
       if(o.kind==='portal'){portal=o.position;this.wisps.push(frame(f,o));}
     }
-    this.atmosphere.localLight([portal[0],portal[1]+2.21,portal[2]+.44],0x39e3df,16,28.0,10.2);
+    this.northRuin=buildCinematicRuin(f,portal);
+    this.atmosphere.localLight([portal[0],portal[1]+2.57,portal[2]+.67],0x39e3df,16,32.0,10.2);
     const pool=layout.landmarks.find(o=>o.kind==='water');
     if(pool){
       const [w,_y,d]=pool.size??[10,.15,13];
@@ -273,7 +276,7 @@ class ArcaneEnvironment implements Environment {
     if(this.disposed)return;
     this.atmosphere.update(dt,time);
     const v=this.atmosphere.value;
-    this.water.update(time,v);this.lily?.update(time);this.city?.update(time,v);
+    this.northRuin.update(v,time);this.water.update(time,v);this.lily?.update(time);this.city?.update(time,v);
     for(const [i,b] of this.vines.entries()){
       b.rotation.z=.035*Math.sin(.48*time+.38*i);
       b.rotation.x=.021*Math.sin(.70*time+.473*i);
