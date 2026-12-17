@@ -82,20 +82,29 @@ export function boulders(f:Fabrication,p:P,s:number,seed:number) {
 
 export function mushrooms(f:Fabrication,p:P,seed:number,violet=false,size=1){
   const R=random(seed),[x,y,z]=p,a=mushroomsCap;
-  const cap=violet?0xb87be8:0x29afe4, g=violet?0xf8c3ff:0xa2f3fd;
-  for(let i=0;i<8;i++){
+  const cap=violet?0xa463d6:0x278fc7, g=violet?0xf8c3ff:0x8ce5f3;
+  for(let i=0;i<6;i++){
     const u=x+size*(R()-.5)*.57,w=z+size*(R()-.5)*.61,h=(.11+R()*.25)*size;
     const lean=(R()-.5)*h*.31;
     f.beam([u,y,w],[u+lean,y+h,w],h*.096,violet?0x8870a0:0x88bec1,f.leaf,f.twig,false);
-    f.add(a,f.glow,[u+lean,y+h,w],[h*.49,h*.17,h*.49],g,R()*TAU,0,0,false);
-    f.add(a,f.stone,[u+lean,y+h*1.09,w],[h*.58,h*.23,h*.58],cap,R()*TAU,0,0,false);
+    const yaw=Math.round(R()*4)*Math.PI/2+.15;
+    const tint=new T.Color(cap).multiplyScalar(.69+.53*R());
+    f.add(a,f.glow,[u+lean,y+h,w],[h*.43,h*.15,h*.43],g,yaw,0,0,false);
+    f.add(a,f.fungus,[u+lean,y+h*1.095,w],[h*.56,h*.26,h*.56],tint,yaw,0,0,false);
     for(let j=0;j<3;j++){
       const a=R()*TAU,d=R()*h*.48;
       f.glowBox([u+lean+Math.cos(a)*d,y+h*1.22,w+Math.sin(a)*d],[h*.16,.018,h*.15],g);
     }
   }
 }
-const mushroomsCap=new T.CylinderGeometry(.26,1,1,7);
+// Offset square terraces give the cap a broken, 3D pixel silhouette.
+const mushroomsCap=new T.LatheGeometry([
+  new T.Vector2(0,-.50),new T.Vector2(.56,-.50),new T.Vector2(.85,-.34),
+  new T.Vector2(.87,-.14),new T.Vector2(.76,-.13),new T.Vector2(.76,.08),
+  new T.Vector2(.56,.085),new T.Vector2(.56,.30),new T.Vector2(.31,.31),
+  new T.Vector2(.31,.5),new T.Vector2(0,.5)
+],4);
+mushroomsCap.rotateY(Math.PI/4);
 
 export function crystals(f:Fabrication,p:P,seed:number,scale=1,blue=false){
   const R=random(seed),[x,y,z]=p;
@@ -119,7 +128,7 @@ export function skyIsland(f:Fabrication,p:P,rx:number,depth:number,rz:number,see
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setIndex(ix);g.computeVertexNormals();
-  const o=new T.Mesh(g,new T.MeshStandardMaterial({roughness:1,flatShading:true,vertexColors:true,side:T.DoubleSide}));o.name='Rock undercut';o.receiveShadow=true;f.root.add(o);
+  const o=new T.Mesh(g,f.cliff);o.name='Rock undercut';o.receiveShadow=true;f.root.add(o);
   for(let j=0;j<17;j++){
     const a=j*TAU/17,b=.75+.17*R();
     f.rock([p[0]+Math.cos(a)*rx*b,p[1]-depth*.04,p[2]+Math.sin(a)*rz*b],[rx*.21,depth*(.065+.12*R()),rz*.21],cool[R()*cool.length|0],a);
