@@ -211,8 +211,13 @@ export function buildPlazaLandscape(f:Fabrication, slabs:readonly WaterSpan[], o
     perch(f,[x,y,z],k);
     lawn(f,[x-.10,y,z-.14],.30+.11*k,28,318+i,1.03);
     mushrooms(f,[x+k*.43,y+.01,z+.1],454+i,i===4,k*.61);
-    if(i===0||i===2)atmosphere.localLight([x,y+.88,z],0xffc16e,10.3,15.2,5.4);
+    if(i===0)atmosphere.localLight([x,y+.88,z],0xffc16e,10.3,15.2,5.4);
   }
+  // Set an amber scale anchor on the existing east ornament bed. The farther
+  // waterside housing stays emissive; its light budget follows the new fixture.
+  const arrivalLamp:P=[2.78,.005,7.74];
+  perch(f,arrivalLamp,.91);
+  atmosphere.localLight([arrivalLamp[0]+.02,arrivalLamp[1]+.63,arrivalLamp[2]+.15],0xffc16e,10.3,15.2,5.4);
   // Water-worn fragments: keep the free corridor towards the western steps
   // clear, with only shallow relief near the edge of the approach.
   const R=random(40031);
