@@ -1,0 +1,98 @@
+/* Local rules for the navigator. The underlying scene and other HUD panels
+   retain their own layout, and the playing map never receives input. */
+.minimap-root {
+  --map-diameter: clamp(131px,9.5vw,190px);
+  --map-stepped-round: polygon(35% 0,65% 0,65% 2%,74% 2%,74% 5%,81% 5%,81% 9%,87% 9%,87% 14%,92% 14%,92% 20%,96% 20%,96% 28%,98% 28%,98% 37%,100% 37%,100% 63%,98% 63%,98% 72%,96% 72%,96% 80%,92% 80%,92% 86%,87% 86%,87% 91%,81% 91%,81% 95%,74% 95%,74% 98%,65% 98%,65% 100%,35% 100%,35% 98%,26% 98%,26% 95%,19% 95%,19% 91%,13% 91%,13% 86%,8% 86%,8% 80%,4% 80%,4% 72%,2% 72%,2% 63%,0 63%,0 37%,2% 37%,2% 28%,4% 28%,4% 20%,8% 20%,8% 14%,13% 14%,13% 9%,19% 9%,19% 5%,26% 5%,26% 2%,35% 2%);
+  position: absolute; inset: 0; color: #f1eddf; pointer-events: none;
+  font: 500 .84rem/1.36 var(--mono, monospace); text-shadow: none;
+}
+.minimap-root[data-map-size=small] { --map-diameter: clamp(106px,8.1vw,156px); }
+.minimap-root[data-map-size=large] { --map-diameter: clamp(148px,11.4vw,218px); }
+.minimap-compact {
+  position: absolute; left: max(var(--ui-inset,16px),env(safe-area-inset-left));
+  top: calc(var(--hud-top,16px) + clamp(49px,4.45vw,72px));
+  display: flex; align-items: flex-start; gap: 8px; max-width: calc(100vw - 25px);
+  pointer-events: none;
+}
+.minimap-disc {
+  --map-opacity: 1;
+  width: var(--map-diameter); height: var(--map-diameter); flex: none;
+  position: relative; isolation: isolate;
+  filter: drop-shadow(0 3px 0 #060a0ccc); opacity: var(--map-opacity);
+}
+.minimap-rim, .minimap-disc canvas { position: absolute; clip-path: var(--map-stepped-round); }
+.minimap-rim { inset: 0; background: #080e15; }
+.minimap-rim::before, .minimap-rim::after { content: ''; position: absolute; clip-path: inherit; }
+.minimap-rim::before { inset: 2px; background: #8a8173; }
+.minimap-rim::after { inset: 4px; background: #2c3436; }
+.minimap-disc canvas { inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); background: #091820; }
+.minimap-canvas { display: block; image-rendering: pixelated; }
+.minimap-north {
+  position: absolute; left: 50%; top: 50%; display: block;
+  min-width: 16px; padding: 0 2px; color: #efe9d5; background: #11191f;
+  border: 1px solid #696d62; text-align: center;
+  font: 800 .67rem/1.15 var(--mono,monospace); transform: translate(-50%,-50%);
+}
+.minimap-actions { display: grid; gap: 4px; padding-top: 13px; pointer-events: auto; }
+.minimap-tool,.minimap-control {
+  color: #ecf0e8; background: #182831; border: 1px solid #746f61;
+  border-radius: 1px; box-shadow: inset 0 1px #71827b33,0 2px #091018;
+}
+.minimap-tool { width: 34px; height: 34px; padding: 0; font: 750 1rem/1 var(--mono,monospace); }
+.minimap-tool:hover,.minimap-control:hover,.minimap-points button:hover { border-color: #b7d7cc; background: #28464a; }
+.minimap-control { min-height: 36px; padding: 6px 9px; cursor: pointer; }
+.minimap-tool:focus-visible,.minimap-control:focus-visible,.minimap-points button:focus-visible,.minimap-root input:focus-visible {
+  outline: 2px solid #9ff5e4; outline-offset: 2px;
+}
+.minimap-tooltip {
+  position: absolute; z-index: 3; left: 8px; top: calc(100% + 5px); width: max-content; max-width: min(235px,90vw);
+  padding: 6px 8px; border: 1px solid #657972; background: #102025; color: #eef3e7; font-size: .72rem;
+  pointer-events: none;
+}
+.minimap-filter {
+  position: absolute; left: calc(var(--map-diameter) + 46px); top: 55px; z-index: 3; width: max-content;
+  padding: 9px 12px; background: #132329; border: 1px solid #746f61; pointer-events: auto;
+}
+.minimap-filter label { display: flex; align-items: center; gap: 7px; padding: 2px 0; color: #e5f0e4; }
+.minimap-dialog {
+  position: absolute; inset: 0; z-index: 9; display: grid; place-items: center;
+  background: #090f19dc; padding: max(14px,var(--hud-top,16px)) 15px; pointer-events: auto;
+}
+.minimap-dialog-card {
+  width: min(900px,100%); max-height: 100%; overflow: auto; scrollbar-width: thin;
+  padding: clamp(11px,1.8vw,24px); border: 1px solid #8e8975; box-shadow: 0 6px 0 #06090c;
+  background: #101e26;
+}
+.minimap-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; margin: 0 0 10px; }
+.minimap-dialog h2 { font-size: clamp(1.37rem,3.8vw,2.3rem); letter-spacing: 0; margin: 0 0 4px; }
+.minimap-dialog header p { margin: 0; color: #bed4cf; }
+.minimap-map-columns { display: grid; grid-template-columns: minmax(0,2.45fr) minmax(150px,1fr); gap: 12px; }
+.minimap-map-pane { position: relative; min-width: 0; align-self: start; }
+.minimap-map-paper { position: relative; width: min(100%,calc(58vh * 4 / 3)); }
+.minimap-map-pane canvas { width: 100%; height: auto; aspect-ratio: 4/3; border: 1px solid #78857c; background: #091820; touch-action: none; cursor: crosshair; }
+.minimap-map-pane .minimap-tooltip { top: auto; bottom: 8px; }
+.minimap-legend { min-width: 0; overflow: auto; max-height: 58vh; }
+.minimap-legend p { margin: .45em 0; color: #d6ded4; }
+.minimap-map-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.minimap-points { display: grid; gap: 5px; list-style: none; margin: 7px 0; padding: 0; }
+.minimap-points button {
+  width: 100%; padding: 6px 7px; border-radius: 0; background: #172a34; color: #e5ede4;
+  border: 1px solid #5d6860; text-align: left; min-height: 33px; cursor: pointer;
+}
+.minimap-points button[aria-pressed=true] { border-color: #f9dd9e; color: #fff1ce; }
+.minimap-points small { display: block; margin-top: 2px; color: #a8c3c4; }
+.minimap-target { margin-top: 8px; min-height: 1.2em; color: #ffe3a2; }
+.minimap-filter-list { padding: 5px 0; }
+.minimap-filter-list label { display: block; margin: 2px 0; }
+@media(max-width:580px){
+  .minimap-root { --map-diameter: clamp(94px,26vw,128px); }
+  .minimap-root[data-map-size=small] { --map-diameter: clamp(82px,23vw,108px); }
+  .minimap-root[data-map-size=large] { --map-diameter: clamp(112px,31vw,146px); }
+  .minimap-compact { top: calc(var(--hud-top,16px) + 46px); }
+  .minimap-map-columns { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .minimap-map-paper { width: min(100%,60vh); }
+  .minimap-legend { max-height: none; }
+  .minimap-filter { left: 0; top: calc(var(--map-diameter) + 8px); }
+}
+.minimap-compact[data-map-interactive=true] .minimap-disc { pointer-events: auto; cursor: crosshair; }
+.minimap-help { color: #b7c9c5; font-size: .73rem; margin: 6px 0 0; }
