@@ -1,0 +1,218 @@
+import type { AtmosphereMode, Environment, PlayerInput, Viewpoint, WorldLayout } from '../core/contracts'
+import { DesktopInput } from '../engine/input/DesktopInput'
+import { ViewportRenderer } from '../engine/rendering/ViewportRenderer'
+import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
+import { PlayerController } from '../player/PlayerController'
+import { createEnvironment } from '../world/art/createEnvironment'
+import { ExplorerHud } from '../interface/ExplorerHud'
+import { Recovery } from './Recovery'
+import { cityInformationAnchor, SpatialInteraction } from '../interaction/SpatialInteraction'
+import type { InformationAnchor } from '../interaction/SpatialInteraction'
+import { DEMO_BUILDINGS, DEMO_LINKS } from '../visualization/city/cityModel'
+
+const noInput: PlayerInput = { forward: false, backward: false, left: false, right: false, jump: false, crouch: false }
+const preferenceKey = 'visualize-anything.preferences.1'
+
+function loadPreferences() {
+  let atmosphere: AtmosphereMode = 'daylight'
+  let quality: RenderQuality = 'balanced'
+  try {
+    const p = JSON.parse(localStorage.getItem(preferenceKey) ?? '{}')
+    if (p.atmosphere === 'twilight') atmosphere = p.atmosphere
+    if (p.quality === 'low' || p.quality === 'high') quality = p.quality
+  } catch { /* storage not available in this browsing context */ }
+  return { atmosphere, quality }
+}
+
+/** Composition root and frame loop. Art, input, physics, and DOM UI have separate lifecycles. */
+export class ExplorerApplication {
+  readonly #abort = new AbortController()
+  readonly #hud = new ExplorerHud()
+  readonly #renderer: ViewportRenderer
+  readonly #world: Environment
+  readonly #player: PlayerController
+  readonly #input: DesktopInput
+  readonly #recovery = new Recovery()
+  readonly #preferences = loadPreferences()
+  readonly #interaction: SpatialInteraction
+  #view: Viewpoint | undefined
+  #qaHold = false
+  #frame = 0
+  #lastTime: number | undefined
+  #lastUnlock = -1000
+  #elapsed = 0
+  #played = false
+  #respawns = 0
+  #stats: number[] = []
+  #focused: InformationAnchor | undefined
+
+  constructor(readonly layout: WorldLayout) {
+    this.#renderer = new ViewportRenderer(this.#hud.viewport)
+    this.#world = createEnvironment(this.#renderer.scene, layout)
+    this.#player = new PlayerController(layout)
+    const table = layout.landmarks.find(m => m.id === 'city-table' || m.kind === 'city-table')
+    this.#interaction = new SpatialInteraction(table ? [cityInformationAnchor(table)] : [], [...layout.obstacles, ...layout.walkables])
+    this.#hud.cityModel(DEMO_BUILDINGS, DEMO_LINKS)
+    this.#input = new DesktopInput(
+      this.#hud.viewport,
+      (dx, dy) => { if (!this.#recovery.active && !this.#view) this.#player.look(dx, dy) },
+      locked => {
+        if (locked) {
+          this.#played = true
+          this.#view = undefined
+          this.#qaHold = false
+          this.#hud.show('none')
+          this.#hud.error('')
+        } else {
+          this.#lastUnlock = performance.now()
+          if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
+        }
+      },
+      () => this.inspect(),
+    )
+    this.#hud.connect({
+      capture: () => this.capture(),
+      settings: () => this.showSettings(),
+      onAtmosphere: mode => this.setAtmosphere(mode),
+      onQuality: quality => this.setQuality(quality),
+    })
+    this.#hud.viewport.addEventListener('pointerlockerror', () => {
+      this.#hud.show(this.#played ? 'settings' : 'entry')
+      this.#hud.error('Курсор не захвачен. Попробуй ещё раз в браузере с мышью и клавиатурой.')
+    }, { signal: this.#abort.signal })
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !this.#played || this.#recovery.active) return
+      if (this.#hud.panel === 'city') {
+        this.#hud.show('none')
+        this.capture()
+      } else if (this.#hud.panel !== 'settings') this.showSettings()
+      else if (performance.now() - this.#lastUnlock > 180) {
+        this.#hud.show('none')
+        this.capture()
+      }
+    }, { signal: this.#abort.signal })
+    this.setAtmosphere(this.#preferences.atmosphere)
+    this.setQuality(this.#preferences.quality)
+    this.#frame = requestAnimationFrame(this.step)
+  }
+
+  capture(): void {
+    this.#hud.error('')
+    void this.#input.capture().catch(() => {
+      this.#hud.show(this.#played ? 'settings' : 'entry')
+      this.#hud.error('Курсор не захвачен. Нажми «Вернуться в мир», чтобы продолжить.')
+    })
+  }
+
+  setAtmosphere(mode: AtmosphereMode): void {
+    this.#world.setAtmosphere(mode)
+    this.#preferences.atmosphere = mode
+    this.#hud.setMode(mode)
+    this.persist()
+  }
+
+  setQuality(quality: RenderQuality): void {
+    this.#renderer.setQuality(quality)
+    this.#preferences.quality = quality
+    this.#hud.setQuality(quality)
+    this.persist()
+  }
+
+  persist(): void {
+    try { localStorage.setItem(preferenceKey, JSON.stringify(this.#preferences)) } catch { /* optional local preferences */ }
+  }
+
+  showSettings(): void {
+    this.#input.release()
+    this.#hud.show('settings')
+  }
+
+  inspect(): void {
+    if (!this.#focused || !this.#input.active() || this.#recovery.active) return
+    this.#input.clear()
+    this.#hud.show('city')
+    this.#input.release()
+  }
+
+  getSnapshot() {
+    return {
+      player: this.#player.snapshot(), atmosphere: this.#preferences.atmosphere, quality: this.#preferences.quality,
+      locked: this.#input.active(), recovery: this.#recovery.active, respawns: this.#respawns,
+      panel: this.#hud.panel, focused: this.#focused?.id ?? null, regions: Object.keys(this.layout.points),
+      renderer: this.#renderer.diagnostics(), frameTimes: [...this.#stats],
+    }
+  }
+
+  qaView(name: string): boolean {
+    this.#qaHold = false
+    if (name === 'player') { this.#view = undefined; return true }
+    const candidate = this.layout.points[name]
+    if (!candidate || this.#input.active()) return false
+    this.#view = candidate
+    this.#hud.show('none')
+    return true
+  }
+
+  qaCapture(name: string): string {
+    if (!this.qaView(name) || !this.#view) return ''
+    this.#qaHold = true
+    this.#renderer.resize()
+    // Settle the chosen mood then sample the live production renderer once.
+    this.#world.update(2, this.#elapsed)
+    this.#renderer.draw(this.#view)
+    return this.#renderer.context.domElement.toDataURL('image/png')
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.#frame)
+    this.#abort.abort()
+    this.#input.dispose()
+    this.#hud.dispose()
+    this.#world.dispose()
+    this.#renderer.dispose()
+  }
+
+  private readonly step = (ts: number) => {
+    const width = this.#lastTime === undefined ? 0 : ts - this.#lastTime
+    this.#lastTime = ts
+    if (width > 0) {
+      if (this.#stats.length >= 240) this.#stats.shift()
+      this.#stats.push(width)
+    }
+    const simDt = Math.min(width * .001, .25)
+    const dt = Math.min(simDt, .075)
+    this.#elapsed += dt
+    if (this.#qaHold) {
+      this.#frame = requestAnimationFrame(this.step)
+      return
+    }
+    if (this.#recovery.active) {
+      this.#recovery.update(simDt, () => {
+        this.#player.reset()
+        this.#input.clear()
+        this.#respawns++
+      })
+    } else if (!this.#view && this.#input.active()) {
+      this.#player.update(simDt, this.#input.snapshot())
+      if (this.#player.snapshot().feet[1] < this.layout.fallY) {
+        this.#input.clear()
+        this.#recovery.start()
+      }
+    } else if (!this.#view && !this.#played) {
+      // Give the pinned spawn floor a chance to settle before the initial screenshot.
+      this.#player.update(simDt, noInput)
+    }
+    const player = this.#player.snapshot()
+    this.#focused = this.#input.active() && !this.#recovery.active && !this.#view
+      ? this.#interaction.resolve(player.eye, player.yaw, player.pitch)
+      : undefined
+    const viewZ = this.#view?.position[2] ?? player.feet[2]
+    const region = viewZ < -8.6 ? 'AI City Sanctuary' : viewZ < 6.6 ? 'Затопленные руины' : 'Прибытие'
+    this.#hud.fade(this.#recovery.opacity)
+    this.#hud.context(this.#focused)
+    this.#hud.update(this.#view?.yaw ?? player.yaw, region)
+    this.#world.update(dt, this.#elapsed)
+    this.#renderer.draw(this.#view ?? { position: player.eye, yaw: player.yaw, pitch: player.pitch })
+    this.#frame = requestAnimationFrame(this.step)
+  }
+}

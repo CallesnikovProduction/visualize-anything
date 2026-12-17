@@ -1,0 +1,44 @@
+{
+  "runtime": "headless Chromium/software SwiftShader (not desktop GPU)",
+  "viewport": [
+    1120,
+    700
+  ],
+  "view": "sanctuary stationary",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.2 Safari/537.36",
+    "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "sample": {
+    "balanced": {
+      "frames": 8,
+      "meanFrameMs": 1577.0249999999999,
+      "meanFPS": 0.634105356605,
+      "p50FrameMs": 899.8999999999996,
+      "p95FrameMs": 4583.199999999997,
+      "graphics": {
+        "calls": 113,
+        "triangles": 245416,
+        "geometries": 73,
+        "textures": 5,
+        "width": 1120,
+        "height": 700
+      }
+    },
+    "low": {
+      "frames": 8,
+      "meanFrameMs": 558.2999999999997,
+      "meanFPS": 1.7911517105498844,
+      "p50FrameMs": 516.5999999999985,
+      "p95FrameMs": 999.8999999999978,
+      "graphics": {
+        "calls": 113,
+        "triangles": 245416,
+        "geometries": 73,
+        "textures": 5,
+        "width": 918,
+        "height": 574
+      }
+    }
+  }
+}

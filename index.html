@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151e21">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23152023%27/%3E%3Cpath d=%27M32 6l24 26-24 26L8 32z M32 19l12 13-12 13-12-13z%27 fill-rule=%27evenodd%27 fill=%27%23bde6cf%27/%3E%3C/svg%3E">
+<title>Visualize Anything · Spatial Foundation</title>
+</head>
+<body>
+<main id="app" aria-label="Visualize Anything">
+  <div id="viewport" aria-label="Трёхмерный мир" role="region"></div>
+  <div id="hud" class="hud">
+    <header class="topbar">
+      <div class="wordmark"><i aria-hidden="true">◈</i><div>VISUALIZE <strong>ANYTHING</strong><small>ПРОСТРАНСТВЕННАЯ ЛАБОРАТОРИЯ</small></div></div>
+      <div class="compass" aria-label="Азимут"><span id="heading">N · 000°</span></div>
+      <button id="settings" class="quiet" type="button" aria-controls="settings-panel">Настройки <kbd>Esc</kbd></button>
+    </header>
+    <span class="reticle" aria-hidden="true"></span>
+    <div id="context" class="context" hidden></div>
+    <footer class="statusbar">
+      <div class="location"><small>ЛОКАЦИЯ</small><strong id="region">Прибытие</strong></div>
+      <div id="world-mode" class="pill" aria-live="polite">Дневной свет</div>
+    </footer>
+  </div>
+  <section id="entry-panel" class="dialog entry" aria-labelledby="entry-title">
+    <div class="panel-card">
+      <p class="eyebrow"><span class="indicator"></span> Архив парящих островов</p>
+      <h1 id="entry-title">У информации<br>есть место.</h1>
+      <p>Пройди от затопленных руин к древнему храму и рассмотри объёмный демонстрационный город.</p>
+      <button id="enter" class="primary" type="button">Войти в мир <span class="arrow" aria-hidden="true"></span></button>
+      <button id="entry-settings" class="entry-settings" type="button" aria-controls="settings-panel">Настройки</button>
+      <ul class="keys" aria-label="Управление"><li><kbd>W A S D</kbd> движение</li><li><kbd>Space</kbd> прыжок</li><li><kbd>Ctrl</kbd> присесть</li><li><kbd>Esc</kbd> меню</li></ul>
+      <p id="entry-status" class="feedback" role="status"></p>
+    </div>
+  </section>
+  <section id="settings-panel" class="dialog" aria-labelledby="settings-title" hidden>
+    <div class="panel-card secondary">
+      <p class="eyebrow">ПРОСТРАНСТВЕННАЯ ЛАБОРАТОРИЯ</p>
+      <h2 id="settings-title">Настройки</h2>
+      <label for="atmosphere">Атмосфера</label>
+      <select id="atmosphere"><option value="daylight">Дневной свет</option><option value="twilight">Сумерки</option></select>
+      <label for="quality">Графика</label>
+      <select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select>
+      <button id="resume" class="primary" type="button">Вернуться в мир <span class="arrow" aria-hidden="true"></span></button>
+      <p class="feedback" id="settings-status" role="status"></p>
+    </div>
+  </section>
+  <section id="city-panel" class="dialog" aria-labelledby="city-title" hidden>
+    <div class="panel-card secondary">
+      <p class="eyebrow">AI CITY SANCTUARY · ДЕМОНСТРАЦИЯ</p>
+      <h2 id="city-title">Голографический город</h2>
+      <p>Обойди вокруг стола: здания и дуги связей стоят в трёхмерном пространстве. Город демонстрационный, он не подключён к живым агентам.</p>
+      <label for="city-node">Элемент демонстрационной модели</label>
+      <select id="city-node"></select>
+      <p class="feedback" id="city-details" aria-live="polite"></p>
+      <button id="city-return" class="primary" type="button">Вернуться к столу <span class="arrow" aria-hidden="true"></span></button>
+    </div>
+  </section>
+  <div id="fade" class="fade" aria-hidden="true"></div>
+  <noscript>Для пространственной сцены нужен браузер с JavaScript и WebGL 2.</noscript>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+{
+  "version": "0.1.0",
+  "productionBundle": "index-DaALO3dF.js",
+  "checkedUnitTests": 11,
+  "typecheck": "passed",
+  "built": true,
+  "browserEvidence": [
+    {
+      "name": "production: settings, resize, named art views, reload and no network",
+      "status": "passed",
+      "durationMs": 51237,
+      "evidence": {
+        "runtime-errors": {
+          "errors": [],
+          "remote": []
+        }
+      }
+    },
+    {
+      "name": "captured mouse/keyboard, four directions, jump, crouch, fall recovery",
+      "status": "passed",
+      "durationMs": 43373,
+      "evidence": {}
+    },
+    {
+      "name": "real approach, left-click Focused View, shared demo data and safe return",
+      "status": "passed",
+      "durationMs": 60786,
+      "evidence": {
+        "walk-record": [
+          {
+            "i": 0,
+            "feet": [
+              -0.8656289978672294,
+              0,
+              9.691883449907824
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 1,
+            "feet": [
+              -2.4768931472664226,
+              0,
+              7.815395878925721
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 2,
+            "feet": [
+              -3.388929459334581,
+              0,
+              6.753233101631648
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 3,
+            "feet": [
+              -4.63537908582775,
+              -0.3400000000000001,
+              5.3016106393297475
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 4,
+            "feet": [
+              -6.474652315165256,
+              0,
+              3.1595823717866782
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 5,
+            "feet": [
+              -7.1226034027506095,
+              0,
+              1.0706622431082933
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 6,
+            "feet": [
+              -9.402603090093633,
+              0,
+              -1.5847447001269244
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 7,
+            "feet": [
+              -11.682693870263963,
+              -8.925,
+              -4.2401516433621635
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 8,
+            "feet": [
+              0,
+              0,
+              10.7
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 9,
+            "feet": [
+              0,
+              0,
+              6.757903131389984
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 10,
+            "feet": [
+              0,
+              -0.3400000000000001,
+              3.584569798056638
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 11,
+            "feet": [
+              0,
+              -0.3400000000000001,
+              0.7845697980566275
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 12,
+            "feet": [
+              0,
+              -0.3400000000000001,
+              0.08456979805662801
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 13,
+            "feet": [
+              0,
+              -0.3400000000000001,
+              -0.6154302019433716
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 14,
+            "feet": [
+              0,
+              -0.3400000000000001,
+              -4.628763535276719
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 15,
+            "feet": [
+              0,
+              0,
+              -6.728763535276728
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 16,
+            "feet": [
+              0,
+              0.31999999999999995,
+              -8.128763535276732
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 17,
+            "feet": [
+              0,
+              0.48,
+              -9.528763535276738
+            ],
+            "locked": true,
+            "target": null
+          },
+          {
+            "i": 18,
+            "feet": [
+              0,
+              0.48,
+              -11.628763535276747
+            ],
+            "locked": true,
+            "target": "city-table"
+          }
+        ],
+        "altar": {
+          "before": {
+            "player": {
+              "feet": [
+                0,
+                0.48,
+                -11.628763535276747
+              ],
+              "eye": [
+                0,
+                2.13,
+                -11.628763535276747
+              ],
+              "yaw": 0,
+              "pitch": -0.08,
+              "grounded": true,
+              "crouched": false,
+              "verticalVelocity": 0
+            },
+            "locked": false,
+            "focused": "city-table",
+            "panel": "city"
+          },
+          "after": {
+            "player": {
+              "feet": [
+                0,
+                0.48,
+                -11.628763535276747
+              ],
+              "eye": [
+                0,
+                2.13,
+                -11.628763535276747
+              ],
+              "yaw": 0,
+              "pitch": -0.08,
+              "grounded": true,
+              "crouched": false,
+              "verticalVelocity": 0
+            },
+            "locked": true,
+            "focused": null,
+            "panel": "none"
+          }
+        }
+      }
+    },
+    {
+      "name": "record actual software-rendered canvas time and draw stats",
+      "status": "passed",
+      "durationMs": 34391,
+      "evidence": {}
+    }
+  ],
+  "note": "The extra entry pillars are verified by dedicated final physics tests, and the altar is verified on the rebuilt final distribution. Render/atmosphere/movement used the same art before adding the two entry colliders. The performance rerun lengthens the timer window. No real GPU result."
+}
