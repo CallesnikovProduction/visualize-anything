@@ -2,7 +2,8 @@
   "compilerOptions": {
     "target": "ES2022", "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext", "moduleResolution": "Bundler", "moduleDetection": "force",
-    "strict": true, "noEmit": true, "isolatedModules": true, "verbatimModuleSyntax": true,
+    "strict": true, "noEmit": true,
+    "allowImportingTsExtensions": true, "isolatedModules": true, "verbatimModuleSyntax": true,
     "useDefineForClassFields": true, "skipLibCheck": true, "types": ["vite/client"]
   },
   "include": ["src"]

@@ -85,4 +85,9 @@ test('half-viewport pointer-lock recenter is detected without swallowing ordinar
   assert.equal(isAcquisitionWarp(-11,.25,580,395),false)
   assert.equal(isAcquisitionWarp(-732,0,640,440),false)
   assert.equal(isAcquisitionWarp(0,0,580,395),false)
+  // Trusted sample observed on off-center entry and map-return clicks in Chromium.
+  assert.equal(isAcquisitionWarp(-194,-342,680,465,194,342),true)
+  assert.equal(isAcquisitionWarp(-592,-45,680,465,592,45),true)
+  assert.equal(isAcquisitionWarp(-592,-19,680,465,592,45),false)
+  assert.equal(isAcquisitionWarp(-12,-8,680,465,12,8),false)
 })

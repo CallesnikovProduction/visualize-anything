@@ -7,6 +7,7 @@ try {
   if (new URLSearchParams(window.location.search).has('qa')) {
     Object.assign(window, { __visualizeQA: {
       snapshot: () => app.getSnapshot(),
+      mapProfile: (start: boolean) => app.qaMapProfile(start),
       view: (name: string) => app.qaView(name),
       capture: (name: string, seconds?: number, keepPanels?: boolean) => app.qaCapture(name, seconds, keepPanels),
     } })

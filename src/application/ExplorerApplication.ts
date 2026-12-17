@@ -1,10 +1,16 @@
-import type { AtmosphereMode, Environment, PlayerInput, Viewpoint, WorldLayout } from '../core/contracts'
+import type { AtmosphereMode, Environment, PlayerInput, PlayerSnapshot, Viewpoint, WorldLayout } from '../core/contracts'
 import { DesktopInput } from '../engine/input/DesktopInput'
 import { ViewportRenderer } from '../engine/rendering/ViewportRenderer'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
 import { PlayerController } from '../player/PlayerController'
 import { createEnvironment } from '../world/art/createEnvironment'
 import { worldRegionLookup } from '../world/region'
+import { plazaSections } from '../world/layout'
+import { buildMinimapModel } from '../minimap/MinimapModel'
+import { MinimapNavigation } from '../minimap/MinimapNavigation'
+import type { MinimapFrame, MinimapPreferences } from '../minimap/contracts'
+import { MinimapView } from '../interface/minimap/MinimapView'
+import { MinimapSettingsView } from '../interface/MinimapSettingsView'
 import { ExplorerHud } from '../interface/ExplorerHud'
 import { Recovery } from './Recovery'
 import { EntryTransition } from './EntryTransition'
@@ -29,6 +35,12 @@ export class ExplorerApplication {
   readonly #preferences = this.#preferenceStore.load()
   readonly #interaction: SpatialInteraction
   readonly #regionAt: ReturnType<typeof worldRegionLookup>
+  readonly #mapNavigation: MinimapNavigation
+  readonly #map: MinimapView
+  readonly #mapSettings: MinimapSettingsView
+  #mapReturn: 'play'|'settings'|undefined
+  #mapFrame: MinimapFrame|undefined
+  #mapProfile: number[]|undefined
   #view: Viewpoint | undefined
   #qaHold = false
   #frame = 0
@@ -47,7 +59,25 @@ export class ExplorerApplication {
     this.#player = new PlayerController(layout)
     this.#regionAt = worldRegionLookup(layout)
     const table = layout.landmarks.find(m => m.id === 'city-table' || m.kind === 'city-table')
-    this.#interaction = new SpatialInteraction(table ? [cityInformationAnchor(table)] : [], [...layout.obstacles, ...layout.walkables])
+    const anchors = table ? [cityInformationAnchor(table)] : []
+    this.#interaction = new SpatialInteraction(anchors, [...layout.obstacles, ...layout.walkables])
+    const mapModel = buildMinimapModel(layout,plazaSections,anchors)
+    this.#mapNavigation = new MinimapNavigation(mapModel,this.#preferences.minimap)
+    this.#map = new MinimapView(this.#hud.minimap,mapModel,{
+      close: () => this.closeMap(),
+      openFull: () => { this.#mapNavigation.open('full'); this.renderMap(); this.#map.focus() },
+      zoom: delta => this.mapChanged(this.#mapNavigation.zoom(delta)),
+      toggleOrientation: () => this.mapChanged(this.#mapNavigation.toggleOrientation()),
+      toggleFilter: category => this.mapChanged(this.#mapNavigation.toggleFilter(category)),
+      recenter: () => {this.#mapNavigation.recenter(); this.renderMap()},
+      select: id => {this.#mapNavigation.select(id); this.renderMap()},
+      place: point => {this.#mapNavigation.place(point); this.renderMap()},
+      clearTarget: () => {this.#mapNavigation.clearTarget(); this.renderMap()},
+      pan: center => this.mapChanged(this.#mapNavigation.pan(center)),
+    })
+    this.#mapSettings = new MinimapSettingsView(this.#hud.minimapPreferences,
+      patch=>this.mapChanged(this.#mapNavigation.setPreferences(patch)),()=>this.openMap('settings'))
+    this.#mapSettings.sync(this.#preferences.minimap)
     this.#hud.cityModel(DEMO_BUILDINGS, DEMO_LINKS)
     this.#input = new DesktopInput(
       this.#hud.viewport,
@@ -72,7 +102,7 @@ export class ExplorerApplication {
           this.#entryTransition.cancel()
           this.#hud.entering(false)
           this.#lastUnlock = performance.now()
-          if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
+          if (this.#hud.panel !== 'city' && this.#hud.panel !== 'map') this.#hud.show(this.#played ? 'settings' : 'entry')
         }
       },
       () => this.inspect(),
@@ -91,8 +121,24 @@ export class ExplorerApplication {
       this.#hud.error('Курсор не захвачен. Попробуй ещё раз в браузере с мышью и клавиатурой.')
     }, { signal: this.#abort.signal })
     window.addEventListener('keydown', e => {
-      if (e.key !== 'Escape' || e.repeat || this.#recovery.active) return
-      if (this.#hud.panel === 'city') this.capture()
+      if (e.repeat || this.#recovery.active) return
+      if (e.code === 'KeyM' && (this.#input.active() || this.#hud.panel === 'map') && !this.#entryTransition.active) {
+        e.preventDefault()
+        if (this.#hud.panel === 'map') this.closeMap()
+        else this.openMap('play')
+        return
+      }
+      if (this.#input.active() && this.#hud.panel === 'none' && !this.#entryTransition.active && this.#preferences.minimap.enabled) {
+        const delta = e.code === 'Equal' || e.code === 'NumpadAdd' ? 1 : e.code === 'Minus' || e.code === 'NumpadSubtract' ? -1 : 0
+        if (delta) {
+          e.preventDefault()
+          this.mapChanged(this.#mapNavigation.zoom(delta))
+          return
+        }
+      }
+      if (e.key !== 'Escape') return
+      if (this.#hud.panel === 'map') { e.preventDefault(); this.closeMap() }
+      else if (this.#hud.panel === 'city') this.capture()
       else if (this.#hud.panel === 'settings') {
         if (!this.#played || performance.now() - this.#lastUnlock > 180) this.resumeSettings()
       } else if (this.#played || this.#hud.panel === 'entry') this.showSettings()
@@ -135,6 +181,53 @@ export class ExplorerApplication {
     this.#hud.settings(trigger)
   }
 
+  private mapChanged(preferences: MinimapPreferences): void {
+    this.#preferences.minimap = preferences
+    this.#mapSettings.sync(preferences)
+    this.persist()
+    this.renderMap()
+  }
+
+  private openMap(origin: 'play'|'settings'): void {
+    if (!this.#ready || this.#entryTransition.active || this.#recovery.active) return
+    this.#mapReturn = origin
+    this.#mapNavigation.open(origin === 'settings' || !this.#preferences.minimap.enabled ? 'full' : 'compact')
+    this.#hud.show('map')
+    this.#input.release()
+    this.renderMap()
+    this.#map.focus()
+  }
+
+  private closeMap(): void {
+    const origin = this.#mapReturn
+    if (!origin) return
+    this.#mapReturn = undefined
+    this.#mapNavigation.close()
+    if (origin === 'settings') {
+      this.#hud.show('settings')
+      this.#mapSettings.button.focus({preventScroll:true})
+    } else this.capture()
+    this.renderMap()
+  }
+
+  private renderMap(player?: PlayerSnapshot): void {
+    if (!this.#mapProfile) { this.presentMap(player); return }
+    const start = performance.now()
+    this.presentMap(player)
+    if (this.#mapProfile.length < 120) this.#mapProfile.push(performance.now() - start)
+  }
+
+  private presentMap(player?: PlayerSnapshot): void {
+    const visible = this.#input.active() && this.#hud.panel === 'none' && !this.#entryTransition.active
+    const hidden = this.#mapNavigation.mode === 'closed' && (!visible || !this.#preferences.minimap.enabled)
+    if (hidden && this.#mapFrame?.presentation === 'hidden') return
+    const frame = this.#mapNavigation.frame(player ?? this.#player.snapshot(),visible)
+    if (frame !== this.#mapFrame) {
+      this.#mapFrame = frame
+      this.#map.render(frame)
+    }
+  }
+
   private resumeSettings(): void {
     if (this.#played) this.capture()
     else this.#hud.backToEntry()
@@ -153,7 +246,16 @@ export class ExplorerApplication {
       locked: this.#input.active(), ready: this.#ready, entering: this.#entryTransition.active, recovery: this.#recovery.active, respawns: this.#respawns,
       panel: this.#hud.panel, focused: this.#focused?.id ?? null, regions: Object.keys(this.layout.points),
       renderer: this.#renderer.diagnostics(), frameTimes: [...this.#stats],
+      minimap: { presentation:this.#mapFrame?.presentation ?? 'hidden', levelId:this.#mapFrame?.level?.id ?? null,
+        center:this.#mapFrame?.center, note:this.#mapFrame?.notice ?? '',
+        targetId:this.#mapFrame?.target?.id ?? null, settings:this.#preferences.minimap, ...this.#map.diagnostics() },
     }
+  }
+
+  qaMapProfile(start: boolean): readonly number[] {
+    const previous = this.#mapProfile ?? []
+    this.#mapProfile = start ? [] : undefined
+    return previous
   }
 
   qaView(name: string, keepPanels = false): boolean {
@@ -182,6 +284,8 @@ export class ExplorerApplication {
     cancelAnimationFrame(this.#frame)
     this.#abort.abort()
     this.#input.dispose()
+    this.#mapSettings.dispose()
+    this.#map.dispose()
     this.#hud.dispose()
     this.#world.dispose()
     this.#renderer.dispose()
@@ -233,6 +337,7 @@ export class ExplorerApplication {
     this.#hud.fade(Math.max(this.#recovery.opacity, this.#entryTransition.opacity))
     this.#hud.context(this.#focused)
     this.#hud.update(this.#view?.yaw ?? player.yaw, region)
+    this.renderMap(player)
     this.#world.update(dt, this.#elapsed)
     this.#renderer.draw(this.#view ?? { position: player.eye, yaw: player.yaw, pitch: player.pitch })
     if (!this.#ready) {

@@ -302,3 +302,25 @@ select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* Native minimap settings within the existing modal; the map view owns its own styles. */
+.map-preferences { margin:.75rem 0; border-block:1px solid #334950; }
+.map-preferences summary { cursor:pointer; color:#d7efea; padding:.6rem 0; }
+.map-settings-grid { display:grid; gap:.55rem; padding:.1rem 0 .8rem; }
+.map-setting-row {
+  display:grid; align-items:center; grid-template-columns: minmax(8rem,1fr) minmax(0,1fr);
+  column-gap:.65rem; margin:0 !important; font-size:.88rem;
+}
+.map-setting-row :is(select,input[type="range"]) { width:100%; min-width:0; margin:0; }
+.map-setting-row input[type="checkbox"] { justify-self:end; margin:.2rem .25rem; accent-color:#5cddcd; }
+.map-setting-row input[type="range"] { accent-color:#5cddcd; }
+.map-category-settings { display:grid; gap:.2rem; margin:0; padding:.34rem .55rem .45rem; border:1px solid #334950; }
+.map-category-settings legend { padding:0 .32rem; color:#b5c8c9; font-size:.78rem; }
+.map-settings-open {
+  min-height:2.25rem; color:#c5ebe4; background:#17282d; border:1px solid #59746f; cursor:pointer; font-family:inherit;
+}
+#settings-panel { overflow:auto; align-items:safe center; }
+#settings-panel .panel-card { max-height:100%; overflow:auto; }
+@media(max-width:550px) {
+  .map-key span { display:none; }
+}

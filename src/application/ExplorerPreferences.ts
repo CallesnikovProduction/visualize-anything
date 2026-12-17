@@ -1,9 +1,12 @@
 import type { AtmosphereMode } from '../core/contracts'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
+import { defaultMapPreferences, sanitizeMinimapPreferences } from '../minimap/MinimapPreferences.ts'
+import type { MinimapPreferences } from '../minimap/contracts'
 
 export interface ExplorerPreferences {
   atmosphere: AtmosphereMode
   quality: RenderQuality
+  minimap: MinimapPreferences
 }
 type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>
 const key = 'visualize-anything.preferences.1'
@@ -15,7 +18,7 @@ export class ExplorerPreferenceStore {
   constructor(storage: () => PreferenceStorage) { this.#storage = storage }
 
   load(): ExplorerPreferences {
-    const preferences: ExplorerPreferences = { atmosphere: 'twilight', quality: 'balanced' }
+    const preferences: ExplorerPreferences = { atmosphere: 'twilight', quality: 'balanced', minimap: defaultMapPreferences }
     try {
       const value: unknown = JSON.parse(this.#storage().getItem(key) ?? 'null')
       if (!value || typeof value !== 'object') return preferences
@@ -25,6 +28,7 @@ export class ExplorerPreferenceStore {
       if ('quality' in value && (value.quality === 'balanced' || value.quality === 'low' || value.quality === 'high')) {
         preferences.quality = value.quality
       }
+      if ('minimap' in value) preferences.minimap = sanitizeMinimapPreferences(value.minimap)
     } catch { /* Storage can be unavailable; use the scene defaults. */ }
     return preferences
   }

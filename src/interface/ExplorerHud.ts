@@ -1,6 +1,7 @@
 import type { AtmosphereMode } from '../core/contracts'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
+import { mapHeading } from '../minimap/MapProjection'
 
 const at = <T extends HTMLElement>(id: string): T => {
   const node = document.getElementById(id)
@@ -8,7 +9,7 @@ const at = <T extends HTMLElement>(id: string): T => {
   return node as T
 }
 
-type Panel = 'entry' | 'settings' | 'city' | 'none'
+type Panel = 'entry' | 'settings' | 'city' | 'map' | 'none'
 interface HudActions {
   enter(): void
   resume(): void
@@ -22,6 +23,8 @@ interface HudActions {
 /** Accessible document UI; it neither knows about Three.js nor holds world state. */
 export class ExplorerHud {
   readonly viewport = at('viewport')
+  readonly minimap = at('minimap-root')
+  readonly minimapPreferences = at('minimap-preferences')
   readonly #app = at('app')
   readonly #abort = new AbortController()
   readonly #entry = at('entry-panel')
@@ -121,7 +124,7 @@ export class ExplorerHud {
     this.#settings.hidden = this.#panel !== 'settings'
     this.#city.hidden = this.#panel !== 'city'
     this.#entry.inert = this.#isEntering
-    const modal = this.#panel === 'settings' || this.#panel === 'city'
+    const modal = this.#panel === 'settings' || this.#panel === 'city' || this.#panel === 'map'
     const hudLocked = modal || this.#pointerLocked || this.#isEntering
     this.#mode.inert = this.#settingsButton.inert = hudLocked
     this.#settingsButton.setAttribute('aria-expanded', String(this.#panel === 'settings'))
@@ -132,7 +135,8 @@ export class ExplorerHud {
     if (event.key !== 'Tab') return
     const panel = this.#panel === 'settings' ? this.#settings : this.#panel === 'city' ? this.#city : undefined
     if (!panel) return
-    const items = Array.from(panel.querySelectorAll<HTMLElement>('button:not([disabled]),select:not([disabled]),a[href]'))
+    const items = Array.from(panel.querySelectorAll<HTMLElement>('button:not([disabled]),select:not([disabled]),input:not([disabled]),summary,a[href]'))
+      .filter(item => item.getClientRects().length > 0)
     const first = items[0], last = items.at(-1)
     if (!first || !last) return
     if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
@@ -185,9 +189,9 @@ export class ExplorerHud {
   }
 
   update(yaw: number, region: string): void {
-    const deg = Math.round((360 - yaw * 180 / Math.PI % 360) % 360)
+    const deg = Math.round(mapHeading(yaw)) % 360
     const word = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8]
-    const label = word + ' · ' + String(deg % 360).padStart(3, '0') + '°'
+    const label = word + ' · ' + String(deg).padStart(3, '0') + '°'
     if (this.#heading.textContent !== label) this.#heading.textContent = label
     if (this.#region.textContent !== region) this.#region.textContent = region
   }
