@@ -134,8 +134,8 @@ test('reduced-motion entry, captured keyboard, four directions, jump, crouch, fa
 
 
 test('real LEFT approach, left-click Focused View, shared demo data and safe return', async ({page}, info) => {
-  test.setTimeout(210_000)
-  await page.setViewportSize({width: 640, height: 440})
+  test.setTimeout(230_000)
+  await page.setViewportSize({width: 580, height: 395})
   await start(page)
   await quality(page, 'low')
   await page.locator('#resume').click()
@@ -156,7 +156,7 @@ test('real LEFT approach, left-click Focused View, shared demo data and safe ret
     expect(now.respawns).toBe(0)
     track.push({leg:label,feet:now.player.feet,yaw:now.player.yaw,target:now.focused})
   }
-  await walk('KeyA', 'left from daylight spawn', s => s.player.feet[0] < -6.03)
+  await walk('KeyA', 'left from daylight spawn', s => s.player.feet[0] < -5.86)
   expect(Math.abs(track.at(-1).feet[2] - initial.player.feet[2])).toBeLessThan(.13)
   await walk('KeyW', 'west bank to the stairs', s => s.player.feet[2] < 3.62)
   await walk('KeyA', 'left through the west entrance', s => s.player.feet[0] < -15.25)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { cityInformationAnchor, SpatialInteraction } from '../src/interaction/SpatialInteraction.ts'
 import { Recovery } from '../src/application/Recovery.ts'
 import { EntryTransition } from '../src/application/EntryTransition.ts'
+import { isAcquisitionWarp } from '../src/engine/input/DesktopInput.ts'
 
 const anchor = cityInformationAnchor({id: 'city-table', kind: 'city-table', position: [0, 1.54, -3], size: [3.4, 1.06, 2.35]})
 const eye = [0, 2.1, 0]
@@ -75,4 +76,13 @@ test('initial entry swaps once in full darkness and reveals without overshooting
   entry.cancel()
   update(1.27)
   assert.equal(swaps,1)
+})
+
+
+test('half-viewport pointer-lock recenter is detected without swallowing ordinary input', () => {
+  assert.equal(isAcquisitionWarp(-290,0,580,395),true)
+  assert.equal(isAcquisitionWarp(0,-219,640,440),true)
+  assert.equal(isAcquisitionWarp(-11,.25,580,395),false)
+  assert.equal(isAcquisitionWarp(-732,0,640,440),false)
+  assert.equal(isAcquisitionWarp(0,0,580,395),false)
 })
