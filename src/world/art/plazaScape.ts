@@ -159,6 +159,7 @@ function rearRuin(f:Fabrication,northCenter:P,a:Atmosphere,obstacles:readonly Bo
   const piers=obstacles.filter(o=>o.id.startsWith('extension-rear-pier')||o.id.startsWith('extension-back-pier'));
   for(const [i,pier] of piers.entries()){
     const p=foot(pier),w=pier.size[0],h=pier.size[1],d=pier.size[2];
+    f.add(f.box,f.stone,[p[0],p[1]+h*.49,p[2]],[w*.55,h*.98,d*.55],'#454e4b');
     let layer=0;
     for(let n=0;n<6;n++){
       const dy=h/(n<5?6.1:6.0),a=(R()-.5)*.056;

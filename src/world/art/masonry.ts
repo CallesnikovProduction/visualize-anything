@@ -34,6 +34,8 @@ export function floor(f:Fabrication,b:BoxSpec,seed:number) {
 
 export function pillar(f:Fabrication,x:number,y:number,z:number,w:number,h:number,seed:number,yaw=0) {
   const r=random(seed),first=h*.078,dash=h*.073, n=Math.max(4,Math.round(h/.5)),d=(h-first*2)/n;
+  // A recessed masonry core closes the erosion joints and supports the capital.
+  f.add(f.box,f.stone,[x,y+h*.49,z],[w*.56,h*.98,w*.56],'#4c514b',yaw);
   f.block([x,y+first*.28,z],[w*1.06,first*.56,w*1.06],'#514e56',yaw);
   f.block([x,y+first*.8,z],[w*.93,first*.55,w*.93],'#9e9385',yaw);
   for(let i=0;i<n;i++){
