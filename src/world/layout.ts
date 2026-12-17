@@ -72,6 +72,16 @@ const walkables: BoxSpec[] = [
     box("shrine-step-3", -2.4, 2.4, -20.90, -19.46, .96, .48),
   ].map(westWing),
   box("north-ruin-apron", -4.3, 4.3, -9.4, -7.2, 0, -1.64),
+  // Walkable terraces own physical height, not the lighting/camera. Their
+  // overlapping boundaries are deliberate: all outer shelves join a dry path.
+  box("extension-east-promenade", 8.8, 12.3, -6.3, -2.8, 0, -1.70),
+  box("extension-east-overlook", 8.8, 13.1, -2.8, 1.4, 0, -1.70),
+  box("extension-east-garden", 8.8, 12.05, 1.4, 4.7, 0, -1.64),
+  box("extension-east-return", 8.8, 11.3, 4.7, 6.8, 0, -1.54),
+  box("extension-arrival-spur", 8.9, 11.3, 7.6, 11.1, 0, -1.58),
+  box("extension-north-first", -5, 5, -11, -9.4, .16, -1.72),
+  box("extension-north-second", -5, 4.65, -13.1, -11, .32, -1.69),
+  box("extension-north-terrace", -4.55, 3.8, -14.8, -13.1, .48, -1.54),
   ...plazaSections.flatMap(({ z0, z1, west, east }, i) => {
     const shelf: BoxSpec[] = [];
     if (west > -5.599) shelf.push(box(`plaza-west-${i + 1}`, -5.6, west, z0, z1, 0, -.47));
@@ -94,6 +104,11 @@ const obstacles: BoxSpec[] = [
   // Keep the east bank route x≈6.3 clear. Portal stands on the northern landing.
   box("portal-foot-west", -3.07, -2.13, -7.12, -6.24, 4.0, 0),
   box("portal-foot-east", 2.13, 3.07, -7.12, -6.24, 4.0, 0),
+  // Smaller piers of the rear cyan ruin: keeping its flanks x≈±3 navigable.
+  box("extension-rear-pier-west", -1.31, -.67, -11.30, -10.73, 2.31, .16),
+  box("extension-rear-pier-east", -.01, .63, -11.30, -10.73, 2.31, .16),
+  box("extension-back-pier-west", -.77, -.14, -12.39, -11.82, 1.96, .32),
+  box("extension-back-pier-east", 1.08, 1.70, -12.39, -11.82, 1.96, .32),
   ...[
     box("city-table", -1.70, 1.70, -16.475, -14.125, 1.54, .48),
     ...[-10.25, -14, -17.75, -20.5].flatMap((z, i) =>
@@ -125,6 +140,8 @@ const points: Record<string, Viewpoint> = {
   sanctuary: wingView({ position: [2.5, 2.13, -10.15], yaw: .34, pitch: .045 }),
   city: wingView({ position: [0, 2.13, -11.85], yaw: 0, pitch: -.03 }),
   "west-route": { position: [-6.6, 1.65, 5.15], yaw: 1.35, pitch: -.071 },
+  "north-terrace": { position: [3.3, 1.97, -12.6], yaw: Math.PI + .24, pitch: -.09 },
+  "east-overlook": { position: [11.25, 1.65, -.54], yaw: 1.27, pitch: -.10 },
 };
 
 export const worldLayout: WorldLayout = {

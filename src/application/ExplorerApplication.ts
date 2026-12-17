@@ -166,12 +166,14 @@ export class ExplorerApplication {
     return true
   }
 
-  qaCapture(name: string): string {
+  qaCapture(name: string, fixedTime?: number): string {
     if (!this.qaView(name) || !this.#view) return ''
     this.#qaHold = true
     this.#renderer.resize()
-    // Settle the chosen mood then sample the live production renderer once.
-    this.#world.update(2, this.#elapsed)
+    // Fixed seconds are optional and QA-only; the same simulation drives a live frame.
+    const timed = typeof fixedTime === 'number' && Number.isFinite(fixedTime)
+    const seconds = timed ? Math.max(0, Math.min(3600, fixedTime)) : this.#elapsed
+    this.#world.update(timed ? 9 : 2, seconds)
     this.#renderer.draw(this.#view)
     return this.#renderer.context.domElement.toDataURL('image/png')
   }

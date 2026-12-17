@@ -8,7 +8,7 @@ try {
     Object.assign(window, { __visualizeQA: {
       snapshot: () => app.getSnapshot(),
       view: (name: string) => app.qaView(name),
-      capture: (name: string) => app.qaCapture(name),
+      capture: (name: string, seconds?: number) => app.qaCapture(name, seconds),
     } })
   }
   if (import.meta.hot) import.meta.hot.dispose(() => app.dispose())

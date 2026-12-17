@@ -8,7 +8,9 @@ import {colossalOak,boulders,crystals,distantForest,mushrooms,lawn,skyIsland,vin
 import {Atmosphere,highClouds} from './atmosphere';
 import {Waterworks,LilyBeds,shallowGlints} from './water';
 import {plazaSections,sanctuaryFrame,sanctuaryToWorld} from '../layout';
-import {buildPlazaLandscape} from './plazaScape';
+import {buildExpandedTerraces,buildPlazaLandscape} from './plazaScape';
+import {buildContactOcclusion} from './contactShadows';
+import {buildExtensionUndercut,eastCliffAt} from './islandUndercut';
 
 function banner(f:Fabrication,p:P,shade:number,flip=false){
   const [x,y,z]=p;
@@ -194,6 +196,9 @@ class ArcaneEnvironment implements Environment {
       if(box.size[0]<.055||box.size[2]<.055||['pool-shelf-west','pool-shelf-east'].includes(box.id))continue;
       floor(f,box,710+i*9);
     }
+    // Sculptural bases come from the same floor extents as physical movement.
+    buildExtensionUndercut(this.root,layout.walkables);
+    buildExpandedTerraces(f,layout.walkables);
     // Nonwalkable lower rock faces continue all the way to the drop.
     skyIsland(f,[-.3,-.31,2.8],9.75,7.1,10.35,835);
     skyIsland(f,sanctuaryToWorld([0,-.30,-14.5]),7.12,5.74,7.16,366);
@@ -214,7 +219,7 @@ class ArcaneEnvironment implements Environment {
     const pool=layout.landmarks.find(o=>o.kind==='water');
     if(pool){
       const [w,_y,d]=pool.size??[10,.15,13];
-      this.water.pond(pool.position,w,d,plazaSections);
+      this.water.pond(pool.position,w,d,plazaSections,layout.walkables);
       this.lily=new LilyBeds(this.root,pool.position,w,d,plazaSections);
     }
     buildPlazaLandscape(f,plazaSections,layout.obstacles,this.atmosphere,layout.spawn.position,portal);
@@ -238,13 +243,13 @@ class ArcaneEnvironment implements Environment {
       temple.flush(wrap);sanctuary.add(wrap);this.vines.push(wrap);
     }
     for(let k=0;k<6;k++){
-      const landmarks:P[]=[[18.8,11.7,-30],[-22,9.2,-45],[32,15.8,-52],[-32,1.6,-18],[29,4.6,2],[20,-2.87,-13]];
+      const landmarks:P[]=[[18.35,11.9,-31.1],[-22,9.2,-45],[32,15.8,-52],[-32,1.6,-18],[29,4.6,2],[20,-2.87,-13]];
       const p=landmarks[k];
-      skyIsland(f,p,5.25+(k%3)*.67,6.1+(k%4)*1.21,4.1,382+k);
+      skyIsland(f,p,k===0?6.64:5.25+(k%3)*.67,k===0?7.38:6.1+(k%4)*1.21,k===0?4.72:4.1,382+k);
       distantForest(f,p,10+(k%4),183+k);
-      this.water.fall([p[0]+(k%2?.69:-1.76),p[1]+.10,p[2]+3.11],.69+(k%3)*.41,8.8, .06,.93);
+      this.water.fall([p[0]+(k%2?.69:-1.76),p[1]+.10,p[2]+(k===0?3.78:3.11)],.69+(k%3)*.41,k===0?13.1:8.8, .06,.93);
       if(k===0||k===2){
-        this.water.fall([p[0]+1.52,p[1]+.09,p[2]+3.44],.42,7.5,.11,.81);
+        this.water.fall([p[0]+1.52,p[1]+.09,p[2]+(k===0?3.93:3.44)],.42,k===0?10.6:7.5,.11,.81);
         pillar(f,p[0]-1.1,p[1],p[2]+.31,.48,1.79,445+k);
         pillar(f,p[0]+1.1,p[1],p[2]+.31,.48,1.79,449+k);
         arch(f,[p[0],p[1]+1.8,p[2]+.32],1.10,.83,.39,0,418+k,8,false,true);
@@ -252,10 +257,16 @@ class ArcaneEnvironment implements Environment {
     }
     for(const p of [[-13,-7.6,1],[15,-9.45,-5],[6,-10.70,18],[-20,-9,-37],[19,-6.4,-37]] as P[])highClouds(f,p,200+Math.floor(p[0]));
     for(let s of [-1,1]){
-      this.water.fall([s*(s===-1?9.22:8.72),-.05,-1.5],.84,9.18,s*Math.PI/2,1.08);
-      this.water.fall([s*(s===-1?9.20:8.68),-.06,-4.63],.63,9.7,s*Math.PI/2,.85);
+      this.water.fall([s===-1?-9.22:eastCliffAt(layout.walkables,-1.5)-.055,-.05,-1.5],.84,9.18,s*Math.PI/2,1.08);
+      this.water.fall([s===-1?-9.20:eastCliffAt(layout.walkables,-4.63)-.055,-.06,-4.63],.63,9.7,s*Math.PI/2,.85);
     }
     f.flush();
+    const heroLamp = layout.obstacles.find(b => b.id === 'hero-pillar-west');
+    buildContactOcclusion(this.root, layout, [
+      ...(heroLamp ? [{ position:[heroLamp.center[0]+.78,0,heroLamp.center[2]-.06] as P, radius:[.49,.49] as const, strength:.40 }] : []),
+      {position:[-5.7,0,2.9],radius:[.40,.39],strength:.32},
+      {position:[6.76,0,.09],radius:[.32,.31],strength:.31},
+    ]);
     this.update(0,0);
   }
   update(dt:number,time:number) {

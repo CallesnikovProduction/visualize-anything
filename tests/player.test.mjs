@@ -153,7 +153,7 @@ test("wall blocks standing body and permits crouch only when there is room", () 
 
 test("island cliff has no invisible fence; reset clears motion and restores safe feet", () => {
   const c = new PlayerController(worldLayout);
-  const fallen = drive(c, 5, { right: true });
+  const fallen = drive(c, 5.65, { right: true });
   assert.ok(fallen.feet[1] < worldLayout.fallY && fallen.verticalVelocity < 0);
   c.reset();
   assert.deepEqual(c.snapshot().feet, worldLayout.spawn.position);
@@ -175,4 +175,50 @@ test("solid entrance pillars block while the east through-route stays clear", ()
   assert.ok(travel(7.54)>7.99 && travel(7.54)<8.26);
   assert.ok(travel(6.3)<7.35);
   assert.ok(travel(-3.18)>7.58 && travel(-3.18)<7.85);
+});
+
+test("east outer lookout joins the old bank, is solid and walks back towards the main shore", () => {
+  const c = new PlayerController({...worldLayout, spawn:{position:[6.3,0,0],yaw:0,pitch:0}});
+  const outer = drive(c, 1.82, {right:true});
+  assert.ok(outer.feet[0] > 11.28 && outer.feet[0] < 12.5);
+  near(outer.feet[1],0);
+  const crescent = drive(c, 1.23, {backward:true});
+  assert.ok(crescent.feet[0] > 11 && crescent.feet[2] > 3 && crescent.feet[2] < 4.7);
+  near(crescent.feet[1],0);
+  const inner = drive(c,1.57,{left:true});
+  assert.ok(inner.feet[0] < 7.21);
+  near(inner.feet[1],0);
+});
+
+test("rear cyan court has three accessible tiers without moving or duplicating the portal", () => {
+  const c = new PlayerController({...worldLayout,spawn:{position:[3.05,0,-8.6],yaw:0,pitch:0}});
+  const levels=new Set();
+  for(let frame=0;frame<105;frame++){
+    c.update(1/60,keys({forward:true}));
+    const pose=c.snapshot();
+    if(pose.grounded)levels.add(pose.feet[1].toFixed(2));
+  }
+  assert.deepEqual([...levels], ["0.00","0.16","0.32","0.48"]);
+  assert.ok(c.snapshot().feet[2] < -13.2);
+  assert.deepEqual(worldLayout.landmarks.filter(o=>o.kind==="portal").map(o=>o.position), [[0,0,-6.68]]);
+  assert.equal(worldLayout.landmarks.filter(o=>o.kind==="city-table").length,1);
+});
+
+test("expanded dry footprint is measured as a projected union", () => {
+  const dry = worldLayout.walkables.filter(b=>b.center[1]+b.size[1]/2 >= -1e-8);
+  function area(boxes) {
+    const bounds=boxes.map(({center:[x,y,z],size:[w,h,d]})=>[x-w/2,x+w/2,z-d/2,z+d/2]);
+    const xs=[...new Set(bounds.flatMap(p=>p.slice(0,2)))].sort((a,b)=>a-b);
+    const zs=[...new Set(bounds.flatMap(p=>p.slice(2,4)))].sort((a,b)=>a-b);
+    let total=0;
+    for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){
+      const x=(xs[i+1]+xs[i])/2,z=(zs[j+1]+zs[j])/2;
+      if(bounds.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))total+=(xs[i+1]-xs[i])*(zs[j+1]-zs[j]);
+    }
+    return total;
+  }
+  const before=area(dry.filter(b=>!b.id.startsWith("extension-"))),after=area(dry);
+  near(before,468.3459,.025);
+  near(after-before,105.145,.025);
+  assert.ok(after/before>1.21&&after/before<1.24);
 });
