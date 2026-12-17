@@ -51,14 +51,16 @@ const menu=`
           <p data-map-help class="minimap-help">Выбери обозначение или поставь отметку щелчком по земле. Перетаскивай карту для обзора.</p>
         </div>
         <div class="minimap-legend">
+          <div class="minimap-active-target">
+            <p class="minimap-target" data-map-target></p>
+            <button class="minimap-control" type="button" data-map-action="clear-target" hidden>Снять цель</button>
+          </div>
           <strong>Ориентиры</strong>
           <ul class="minimap-points" data-map-list aria-label="Доступные ориентиры"></ul>
           <details>
             <summary>Категории</summary>
             <div class="minimap-filter-list" data-map-filters></div>
           </details>
-          <button class="minimap-control" type="button" data-map-action="clear-target" hidden>Снять цель</button>
-          <p class="minimap-target" data-map-target></p>
           <p data-map-notice role="status" aria-live="polite"></p>
         </div>
       </div>

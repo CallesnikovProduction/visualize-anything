@@ -15,6 +15,8 @@ const screenSample=(value:number,scale:number)=>Math.round(value*scale*2)
 
 interface StaticSheet { canvas:HTMLCanvasElement; scale:number; key:string }
 interface MarkerHit { point:MapPoint; poi:MapPoi; radius:number }
+interface LabelBounds { x:number; y:number; width:number; height:number }
+const overlaps=(a:LabelBounds,b:LabelBounds)=>a.x<b.x+b.width+2&&a.x+a.width+2>b.x&&a.y<b.y+b.height+2&&a.y+a.height+2>b.y
 const rasterLimit=480
 
 function context(canvas:HTMLCanvasElement):CanvasRenderingContext2D {
@@ -92,6 +94,7 @@ export class MapRenderer {
   readonly #sheets:Map<string,StaticSheet>
   readonly #counts:{staticBuilds:number;dynamicDraws:number;staticBytes:number}
   readonly #hits:MarkerHit[]=[]
+  readonly #labels:LabelBounds[]=[]
   #view:MapProjection|undefined
   #layerKey:string|undefined
   #levelId:string|undefined
@@ -135,7 +138,7 @@ export class MapRenderer {
     ctx.save();ctx.translate(view.origin[0],view.origin[1]);ctx.rotate(angle)
     ctx.translate((bounds.minX-center[0])*scale,(bounds.minZ-center[1])*scale)
     ctx.scale(scale/sheet.scale,scale/sheet.scale);ctx.drawImage(sheet.canvas,0,0);ctx.restore()
-    this.#hits.length=0
+    this.#hits.length=0;this.#labels.length=0
     const player=projectWorld([px,pz],view), size=this.circular?1:1.42
     const radius=this.circular?half-10:Infinity
     const visible=(point:MapPoint)=>Math.hypot(point[0]-view.origin[0],point[1]-view.origin[1])<=radius&&
@@ -147,20 +150,23 @@ export class MapRenderer {
         this.#hits.some(hit=>Math.hypot(hit.point[0]-point[0],hit.point[1]-point[1])<9*size))continue
       mapGlyph(ctx,poi.kind,point[0],point[1],this.circular?1:2)
       this.#hits.push({point,poi,radius:this.circular?8:14})
-      if(!this.circular&&frame.preferences.labels)this.label(ctx,poi.label,point,width,height)
     }
     if(frame.target){
       const targetWorld=worldPoint(frame.target.position),pixel=projectWorld(targetWorld,view)
       if(visible(pixel)){
         mapGlyph(ctx,'target',pixel[0],pixel[1],this.circular?1:2)
         this.#hits.unshift({point:pixel,poi:frame.target,radius:this.circular?8:14})
-        if(frame.preferences.labels)this.label(ctx,frame.target.label,pixel,width,height)
       }else if(this.circular){
         const [ox,oy]=view.origin
         const dx=pixel[0]-player[0],dy=pixel[1]-player[1],span=Math.max(1e-6,Math.hypot(dx,dy))
         const at:MapPoint=[ox+dx/span*(half-9),oy+dy/span*(half-9)]
         const bearing=Math.atan2(dx,-dy)
         marker(ctx,at[0],at[1],bearing,.88,'#fff')
+      }
+    }
+    if(frame.preferences.labels){
+      for(const hit of this.#hits){
+        if(!this.circular||hit.poi.id===frame.target?.id)this.label(ctx,hit,player,width,height)
       }
     }
     if(visible(player)||this.circular&&Math.hypot(player[0]-view.origin[0],player[1]-view.origin[1])<half-4)
@@ -209,12 +215,27 @@ export class MapRenderer {
     return this.sheet(level)
   }
 
-  private label(ctx:CanvasRenderingContext2D,label:string,point:MapPoint,width:number,height:number):void {
+  private label(ctx:CanvasRenderingContext2D,hit:MarkerHit,player:MapPoint,width:number,height:number):void {
     ctx.font=this.circular?'bold 8px monospace':'bold 10px monospace'
+    const label=hit.poi.label,[px,py]=hit.point
     const caption=label.length>26?label.slice(0,24)+'…':label
-    const extent=ctx.measureText(caption).width
-    const x=Math.min(width-extent-5,Math.max(4,point[0]-extent*.5)),y=Math.min(height-3,point[1]+(this.circular?13:19))
-    ctx.fillStyle='#0b2025';ctx.fillRect(x-2,y-(this.circular?8:9),extent+4,this.circular?10:11)
-    ctx.fillStyle='#f0eee1';ctx.fillText(caption,x,y)
+    const w=Math.ceil(ctx.measureText(caption).width)+5,h=this.circular?11:13,clearance=this.circular?7:11
+    const positions:readonly MapPoint[]=[
+      [px-w*.5,py+clearance],[px-w*.5,py-clearance-h],
+      [px+clearance,py-h*.5],[px-clearance-w,py-h*.5],
+    ]
+    for(const p of positions){
+      const box:LabelBounds={x:Math.round(p[0]),y:Math.round(p[1]),width:w,height:h}
+      if(box.x<2||box.y<2||box.x+w>width-2||box.y+h>height-2)continue
+      if(this.circular&&Math.hypot(Math.max(Math.abs(box.x-width*.5),Math.abs(box.x+w-width*.5)),
+        Math.max(Math.abs(box.y-height*.5),Math.abs(box.y+h-height*.5)))>width*.5-4)continue
+      if(this.#labels.some(drawn=>overlaps(box,drawn))||
+        overlaps(box,{x:player[0]-5,y:player[1]-6,width:10,height:12})||
+        this.#hits.some(other=>other!==hit&&overlaps(box,{x:other.point[0]-7,y:other.point[1]-8,width:14,height:16})))continue
+      this.#labels.push(box)
+      ctx.fillStyle='#0b2025';ctx.fillRect(box.x,box.y,w,h)
+      ctx.fillStyle='#f0eee1';ctx.fillText(caption,box.x+2,box.y+h-3)
+      return
+    }
   }
 }

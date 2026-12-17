@@ -71,17 +71,21 @@
 .minimap-map-paper { position: relative; width: min(100%,calc(58vh * 4 / 3)); }
 .minimap-map-pane canvas { width: 100%; height: auto; aspect-ratio: 4/3; border: 1px solid #78857c; background: #091820; touch-action: none; cursor: crosshair; }
 .minimap-map-pane .minimap-tooltip { top: auto; bottom: 8px; }
-.minimap-legend { min-width: 0; overflow: auto; max-height: 58vh; }
+.minimap-legend { display: flex; flex-direction: column; min-width: 0; overflow: hidden; max-height: 58vh; }
+.minimap-active-target { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 8px; }
+.minimap-active-target .minimap-control { min-height: 30px; }
+.minimap-legend details { flex: none; max-height: 13vh; overflow: auto; scrollbar-width: thin; }
 .minimap-legend p { margin: .45em 0; color: #d6ded4; }
 .minimap-map-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.minimap-points { display: grid; gap: 5px; list-style: none; margin: 7px 0; padding: 0; }
+.minimap-points { display: grid; align-content: start; flex: 1 1 auto; min-height: 56px; overflow: auto; scrollbar-width: thin;
+  gap: 5px; list-style: none; margin: 7px 0; padding: 1px 3px 2px 1px; }
 .minimap-points button {
   width: 100%; padding: 6px 7px; border-radius: 0; background: #172a34; color: #e5ede4;
   border: 1px solid #5d6860; text-align: left; min-height: 33px; cursor: pointer;
 }
 .minimap-points button[aria-pressed=true] { border-color: #f9dd9e; color: #fff1ce; }
 .minimap-points small { display: block; margin-top: 2px; color: #a8c3c4; }
-.minimap-target { margin-top: 8px; min-height: 1.2em; color: #ffe3a2; }
+.minimap-active-target .minimap-target { margin: 0; min-height: 1.2em; color: #ffe3a2; }
 .minimap-filter-list { padding: 5px 0; }
 .minimap-filter-list label { display: block; margin: 2px 0; }
 @media(max-width:580px){
@@ -91,7 +95,7 @@
   .minimap-compact { top: calc(var(--hud-top,16px) + 46px); }
   .minimap-map-columns { grid-template-columns: minmax(0,1fr); gap: 7px; }
   .minimap-map-paper { width: min(100%,60vh); }
-  .minimap-legend { max-height: none; }
+  .minimap-legend, .minimap-legend details { max-height: none; overflow: visible; }
   .minimap-filter { left: 0; top: calc(var(--map-diameter) + 8px); }
 }
 .minimap-compact[data-map-interactive=true] .minimap-disc { pointer-events: auto; cursor: crosshair; }
