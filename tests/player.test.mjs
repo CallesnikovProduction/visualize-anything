@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PlayerController } from "../src/player/PlayerController.ts";
-import { worldLayout } from "../src/world/layout.ts";
+import { plazaSections, sanctuaryToWorld, worldLayout } from "../src/world/layout.ts";
 
 const keys = (active = {}) => ({
   forward: false, backward: false, left: false, right: false, jump: false, crouch: false, ...active,
@@ -49,25 +49,83 @@ test("jump has takeoff, gravity, and no repeated jumps while held", () => {
   assert.equal(landed.grounded, true);
 });
 
-test("real route: dry eastern bank, central three risers, table body blocks", () => {
+test("real route: left from spawn, dry western approach, all three risers, and a blocked table front", () => {
   const c = new PlayerController(worldLayout);
-  drive(c, 2.1, { right: true });
+  const turn = drive(c, 2.31, { left: true });
+  assert.ok(turn.feet[0] < -6.3 && turn.feet[0] > -6.55);
+  const bank = drive(c, 2.67, { forward: true });
+  assert.ok(bank.feet[2] > 3.20 && bank.feet[2] < 3.42);
+  near(bank.feet[1], 0);
+
+  const stepTops = new Set();
+  for (let i = 0; i < 4.2 * 60; i++) {
+    c.update(1 / 60, keys({ left: true }));
+    const pose = c.snapshot();
+    if (pose.grounded) stepTops.add(pose.feet[1].toFixed(2));
+    assert.ok(pose.feet[1] > -.03, "the western route should keep the player's feet dry");
+  }
+  assert.deepEqual([...stepTops], ["0.00", "0.16", "0.32", "0.48"]);
+  const contact = c.snapshot();
+  near(contact.feet[1], .48);
+  near(contact.feet[0], -16.175 + .24, .001);
+  assert.equal(contact.grounded, true);
+
+  const around = drive(c, .87, { forward: true });
+  assert.ok(around.feet[2] < 1.05);
+  const rear = drive(c, 1.55, { left: true });
+  assert.ok(rear.feet[0] < -19.5);
+  near(rear.feet[1], .48);
+});
+
+test("the north cyan ruin remains an accessible overlook, not a duplicate temple", () => {
+  const c = new PlayerController(worldLayout);
+  drive(c, 2.10, { right: true });
   const bank = drive(c, 6.34, { forward: true });
   assert.ok(bank.feet[0] > 5 && bank.feet[2] < -6.5);
   near(bank.feet[1], 0);
   drive(c, 2.06, { left: true });
-  const landing = drive(c, 1.33, { forward: true });
-  near(landing.feet[1], .48);
-  assert.ok(landing.feet[2] < -9 && landing.feet[2] > -14);
-  drive(c, 1.17, { left: true });
-  const contact = drive(c, 4, { forward: true });
-  near(contact.feet[1], .48);
-  near(contact.feet[2], -14.125 + .24, .001);
-  assert.equal(contact.grounded, true);
-  const around = drive(c, 1.1, { right: true });
-  assert.ok(around.feet[0] > 2);
-  const rear = drive(c, 1.2, { forward: true });
-  assert.ok(rear.feet[2] < -16.5);
+  const apron = drive(c, .6, { forward: true });
+  near(apron.feet[1], 0);
+  assert.ok(apron.feet[2] < -8.5);
+  assert.equal(worldLayout.landmarks.filter(o => o.kind === "city-table").length, 1);
+});
+
+test("city landmarks and camera points rotate with the physical table", () => {
+  const expected = [-17.35, 1.54, 3];
+  const table = worldLayout.landmarks.find(o => o.id === "city-table");
+  assert.deepEqual(table.position, sanctuaryToWorld([0, 1.54, -15.3]));
+  expected.forEach((v, i) => near(table.position[i], v));
+  assert.deepEqual(table.size, [2.35, 1.06, 3.4]);
+  assert.equal(table.yaw, Math.PI / 2);
+  const camera = worldLayout.points.city;
+  assert.ok(camera.position[0] > table.position[0] && camera.position[2] === table.position[2]);
+  const box = worldLayout.obstacles.find(o => o.id === "city-table");
+  near(box.center[0], table.position[0]);
+  near(box.center[2], table.position[2]);
+  near(box.center[1] + box.size[1] / 2, table.position[1]);
+});
+
+test("water silhouette is contiguous but not rectangular and joins the dry collision shore", () => {
+  const shelves = worldLayout.walkables.filter(o => /^plaza-(west|east)-/.test(o.id));
+  assert.ok(new Set(plazaSections.map(s => s.west)).size > 8);
+  assert.ok(new Set(plazaSections.map(s => s.east)).size > 8);
+  near(plazaSections[0].z0, -6.3);
+  near(plazaSections.at(-1).z1, 6.8);
+  for (const [i, section] of plazaSections.entries()) {
+    if (i) near(section.z0, plazaSections[i - 1].z1);
+    assert.ok(section.west >= -5.6 && section.east <= 4.4 && section.east > section.west + 5);
+    const z = (section.z0 + section.z1) / 2;
+    const west = shelves.find(o => o.id === `plaza-west-${i + 1}`);
+    const east = shelves.find(o => o.id === `plaza-east-${i + 1}`);
+    if (west) {
+      near(west.center[0] + west.size[0] / 2, section.west);
+      near(west.center[2], z);
+    }
+    if (east) {
+      near(east.center[0] - east.size[0] / 2, section.east);
+      near(east.center[2], z);
+    }
+  }
 });
 
 test("poolbed is traversable both ways via its surrounding shelf", () => {
@@ -116,4 +174,5 @@ test("solid entrance pillars block while the east through-route stays clear", ()
   assert.ok(travel(-7.2)>7.99 && travel(-7.2)<8.26);
   assert.ok(travel(7.54)>7.99 && travel(7.54)<8.26);
   assert.ok(travel(6.3)<7.35);
+  assert.ok(travel(-3.18)>7.58 && travel(-3.18)<7.85);
 });
