@@ -58,7 +58,7 @@
         <li><kbd>Ctrl</kbd><span>присесть</span></li>
         <li><kbd>Esc</kbd><span>меню</span></li>
       </ul>
-      <button id="world-mode" class="pill mode-toggle" type="button" aria-pressed="true" aria-controls="viewport">
+      <button id="world-mode" class="pill mode-toggle" type="button" aria-label="Сумеречная атмосфера" aria-pressed="true" aria-controls="viewport">
         <svg class="mode-moon" aria-hidden="true"><use href="#icon-moon"/></svg>
         <svg class="mode-sun" aria-hidden="true"><use href="#icon-sun"/></svg>
         <span id="world-mode-label">Сумерки</span>
@@ -84,7 +84,7 @@
       <p id="entry-status" class="feedback" role="status"></p>
     </div>
   </section>
-  <section id="settings-panel" class="dialog" aria-labelledby="settings-title" hidden>
+  <section id="settings-panel" class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
     <div class="panel-card secondary">
       <p class="eyebrow">ПРОСТРАНСТВЕННАЯ ЛАБОРАТОРИЯ</p>
       <h2 id="settings-title">Настройки</h2>
@@ -99,7 +99,7 @@
       <p class="feedback" id="settings-status" role="status"></p>
     </div>
   </section>
-  <section id="city-panel" class="dialog" aria-labelledby="city-title" hidden>
+  <section id="city-panel" class="dialog" role="dialog" aria-modal="true" aria-labelledby="city-title" hidden>
     <div class="panel-card secondary">
       <p class="eyebrow">AI CITY SANCTUARY · ДЕМОНСТРАЦИЯ</p>
       <h2 id="city-title">Голографический город</h2>
@@ -111,6 +111,7 @@
         <span>Вернуться к столу</span>
         <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
       </button>
+      <p class="feedback" id="city-status" role="status"></p>
     </div>
   </section>
   <div id="fade" class="fade" aria-hidden="true"></div>
