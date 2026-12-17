@@ -68,4 +68,3 @@ export function buildContactOcclusion(parent:T.Group, layout:WorldLayout, extras
   parent.add(mesh)
   return mesh
 }
-

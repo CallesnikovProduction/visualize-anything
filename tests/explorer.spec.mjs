@@ -15,6 +15,23 @@ async function quality(page, value) {
   await page.locator(await entry.isVisible() ? '#entry-settings' : '#settings').click()
   await page.locator('#quality').selectOption(value)
 }
+// A real key press drives the game. At the edge, release in the same in-page
+// frame so a delayed software-GPU polling round trip cannot overshoot the spur.
+async function walkTo(page, key, axis, threshold, sign) {
+  await page.evaluate(({key,axis,threshold,sign}) => {
+    const deadline = performance.now()+45_000
+    function brake(t) {
+      const feet = window.__visualizeQA.snapshot().player.feet
+      if ((feet[axis]-threshold)*sign>0) document.dispatchEvent(new KeyboardEvent('keyup',{code:key,bubbles:true}))
+      else if (t<deadline) requestAnimationFrame(brake)
+    }
+    requestAnimationFrame(brake)
+  },{key,axis,threshold,sign})
+  try {
+    await page.keyboard.down(key)
+    await expect.poll(async() => (((await snapshot(page)).player.feet)[axis]-threshold)*sign, {timeout:45_000}).toBeGreaterThan(0)
+  } finally { await page.keyboard.up(key) }
+}
 function stats(values) {
   const sorted = [...values].sort((a,b) => a-b)
   const mean = values.reduce((a,b) => a+b, 0) / values.length
@@ -124,26 +141,9 @@ test('reduced motion, input, eastern expansion footing and a real fall recovery'
   await page.keyboard.up('Space')
   await expect.poll(async() => (await snapshot(page)).player.grounded).toBe(true)
   expect((await snapshot(page)).player.yaw).toBeCloseTo(0,3)
-  // A real key press drives the game. At the edge, release in the same in-page
-  // frame so a delayed software-GPU polling round trip cannot overshoot the spur.
-  async function walkTo(key, axis, threshold, sign) {
-    await page.evaluate(({key,axis,threshold,sign}) => {
-      const deadline = performance.now()+45_000
-      function brake(t) {
-        const feet = window.__visualizeQA.snapshot().player.feet
-        if ((feet[axis]-threshold)*sign>0) document.dispatchEvent(new KeyboardEvent('keyup',{code:key,bubbles:true}))
-        else if (t<deadline) requestAnimationFrame(brake)
-      }
-      requestAnimationFrame(brake)
-    },{key,axis,threshold,sign})
-    try {
-      await page.keyboard.down(key)
-      await expect.poll(async() => ((await feet())[axis]-threshold)*sign, {timeout:45_000}).toBeGreaterThan(0)
-    } finally { await page.keyboard.up(key) }
-  }
   // The east spur joins the old floor within a fixed z band.
-  if ((await feet())[2] > 10.18) await walkTo('KeyW',2,10.18,-1)
-  await walkTo('KeyD',0,9.45,1)
+  if ((await feet())[2] > 10.18) await walkTo(page,'KeyW',2,10.18,-1)
+  await walkTo(page,'KeyD',0,9.45,1)
   const onSpur = await snapshot(page)
   expect(onSpur.player.grounded).toBe(true)
   expect(onSpur.player.feet[1]).toBeCloseTo(0,2)
@@ -175,20 +175,23 @@ test('real LEFT approach, left-click Focused View, shared demo data and safe ret
   expect(initial.player.yaw).toBeCloseTo(0, 3)
   expect(initial.focused).toBeNull()
   const track = [{leg:'spawn', feet: initial.player.feet, yaw: initial.player.yaw}]
-  const walk = async (key, label, finish) => {
+  const walk = async (key, label, axis, threshold, sign) => {
     try {
-      await page.keyboard.down(key)
-      await expect.poll(async () => finish(await snapshot(page)), {timeout:58_000, intervals:[40,60,75]}).toBe(true)
-    } finally { await page.keyboard.up(key) }
+      await walkTo(page,key,axis,threshold,sign)
+    } catch (error) {
+      await info.attach('route-failure',{body:JSON.stringify({label,track,at:await snapshot(page)}),contentType:'application/json'})
+      throw error
+    }
     const now = await snapshot(page)
     expect(now.locked).toBe(true)
     expect(now.respawns).toBe(0)
     track.push({leg:label,feet:now.player.feet,yaw:now.player.yaw,target:now.focused})
   }
-  await walk('KeyA', 'left from daylight spawn', s => s.player.feet[0] < -5.86)
+  // A stops in the safe inner lane, east of the left entry column.
+  await walk('KeyA', 'left from daylight spawn', 0, -5.68, -1)
   expect(Math.abs(track.at(-1).feet[2] - initial.player.feet[2])).toBeLessThan(.13)
-  await walk('KeyW', 'west bank to the stairs', s => s.player.feet[2] < 3.62)
-  await walk('KeyA', 'left through the west entrance', s => s.player.feet[0] < -15.25)
+  await walk('KeyW', 'west bank to the stairs', 2, 3.62, -1)
+  await walk('KeyA', 'left through the west entrance', 0, -15.25, -1)
   await expect(page.locator('#region')).toHaveText('AI City Sanctuary')
   expect((await snapshot(page)).player.feet[1]).toBeCloseTo(.48, 2)
   // Relative DOM motion passes through the production locked mouse handler. The position
