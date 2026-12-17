@@ -4,8 +4,10 @@ import { ViewportRenderer } from '../engine/rendering/ViewportRenderer'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
 import { PlayerController } from '../player/PlayerController'
 import { createEnvironment } from '../world/art/createEnvironment'
+import { worldRegionLookup } from '../world/region'
 import { ExplorerHud } from '../interface/ExplorerHud'
 import { Recovery } from './Recovery'
+import { EntryTransition } from './EntryTransition'
 import { cityInformationAnchor, SpatialInteraction } from '../interaction/SpatialInteraction'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
 import { DEMO_BUILDINGS, DEMO_LINKS } from '../visualization/city/cityModel'
@@ -33,8 +35,10 @@ export class ExplorerApplication {
   readonly #player: PlayerController
   readonly #input: DesktopInput
   readonly #recovery = new Recovery()
+  readonly #entryTransition = new EntryTransition()
   readonly #preferences = loadPreferences()
   readonly #interaction: SpatialInteraction
+  readonly #regionAt: ReturnType<typeof worldRegionLookup>
   #view: Viewpoint | undefined
   #qaHold = false
   #frame = 0
@@ -42,6 +46,7 @@ export class ExplorerApplication {
   #lastUnlock = -1000
   #elapsed = 0
   #played = false
+  #ready = false
   #respawns = 0
   #stats: number[] = []
   #focused: InformationAnchor | undefined
@@ -50,20 +55,27 @@ export class ExplorerApplication {
     this.#renderer = new ViewportRenderer(this.#hud.viewport)
     this.#world = createEnvironment(this.#renderer.scene, layout)
     this.#player = new PlayerController(layout)
+    this.#regionAt = worldRegionLookup(layout)
     const table = layout.landmarks.find(m => m.id === 'city-table' || m.kind === 'city-table')
     this.#interaction = new SpatialInteraction(table ? [cityInformationAnchor(table)] : [], [...layout.obstacles, ...layout.walkables])
     this.#hud.cityModel(DEMO_BUILDINGS, DEMO_LINKS)
     this.#input = new DesktopInput(
       this.#hud.viewport,
-      (dx, dy) => { if (!this.#recovery.active && !this.#view) this.#player.look(dx, dy) },
+      (dx, dy) => { if (!this.#recovery.active && !this.#entryTransition.active && !this.#view) this.#player.look(dx, dy) },
       locked => {
         if (locked) {
+          const animateEntry = !this.#played && !matchMedia('(prefers-reduced-motion: reduce)').matches
           this.#played = true
           this.#view = undefined
           this.#qaHold = false
-          this.#hud.show('none')
           this.#hud.error('')
+          if (animateEntry) {
+            this.#hud.entering(true)
+            this.#entryTransition.start()
+          } else this.#hud.show('none')
         } else {
+          this.#entryTransition.cancel()
+          this.#hud.entering(false)
           this.#lastUnlock = performance.now()
           if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
         }
@@ -97,6 +109,7 @@ export class ExplorerApplication {
   }
 
   capture(): void {
+    if (!this.#ready || this.#entryTransition.active) return
     this.#hud.error('')
     void this.#input.capture().catch(() => {
       this.#hud.show(this.#played ? 'settings' : 'entry')
@@ -128,7 +141,7 @@ export class ExplorerApplication {
   }
 
   inspect(): void {
-    if (!this.#focused || !this.#input.active() || this.#recovery.active) return
+    if (!this.#focused || !this.#input.active() || this.#recovery.active || this.#entryTransition.active) return
     this.#input.clear()
     this.#hud.show('city')
     this.#input.release()
@@ -137,7 +150,7 @@ export class ExplorerApplication {
   getSnapshot() {
     return {
       player: this.#player.snapshot(), atmosphere: this.#preferences.atmosphere, quality: this.#preferences.quality,
-      locked: this.#input.active(), recovery: this.#recovery.active, respawns: this.#respawns,
+      locked: this.#input.active(), ready: this.#ready, entering: this.#entryTransition.active, recovery: this.#recovery.active, respawns: this.#respawns,
       panel: this.#hud.panel, focused: this.#focused?.id ?? null, regions: Object.keys(this.layout.points),
       renderer: this.#renderer.diagnostics(), frameTimes: [...this.#stats],
     }
@@ -186,7 +199,14 @@ export class ExplorerApplication {
       this.#frame = requestAnimationFrame(this.step)
       return
     }
-    if (this.#recovery.active) {
+    const wasEntering = this.#entryTransition.active
+    if (wasEntering) {
+      this.#entryTransition.advance(dt, () => this.#hud.show('none'))
+      if (!this.#entryTransition.active) {
+        this.#hud.entering(false)
+        this.#input.clear()
+      }
+    } else if (this.#recovery.active) {
       this.#recovery.update(simDt, () => {
         this.#player.reset()
         this.#input.clear()
@@ -203,16 +223,19 @@ export class ExplorerApplication {
       this.#player.update(simDt, noInput)
     }
     const player = this.#player.snapshot()
-    this.#focused = this.#input.active() && !this.#recovery.active && !this.#view
+    this.#focused = this.#input.active() && !wasEntering && !this.#recovery.active && !this.#view
       ? this.#interaction.resolve(player.eye, player.yaw, player.pitch)
       : undefined
-    const viewZ = this.#view?.position[2] ?? player.feet[2]
-    const region = viewZ < -8.6 ? 'AI City Sanctuary' : viewZ < 6.6 ? 'Затопленные руины' : 'Прибытие'
-    this.#hud.fade(this.#recovery.opacity)
+    const region = this.#regionAt(this.#view?.position ?? player.feet)
+    this.#hud.fade(Math.max(this.#recovery.opacity, this.#entryTransition.opacity))
     this.#hud.context(this.#focused)
     this.#hud.update(this.#view?.yaw ?? player.yaw, region)
     this.#world.update(dt, this.#elapsed)
     this.#renderer.draw(this.#view ?? { position: player.eye, yaw: player.yaw, pitch: player.pitch })
+    if (!this.#ready) {
+      this.#ready = true
+      this.#hud.ready()
+    }
     this.#frame = requestAnimationFrame(this.step)
   }
 }
