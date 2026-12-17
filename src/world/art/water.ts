@@ -47,7 +47,7 @@ const waterShader = {
     'vec3 tint=mix(vec3(.039,.090,.071),vec3(.009,.120,.148),depth);' +
     'tint=mix(tint,vec3(.006,.038,.087),twilight*.72);' +
     'vec3 water=mix(tint,reflection*vec3(.16,.73,.79),.15+.62*grazing);' +
-    'water+=vec3(.028,.39,.47)*(caustic*.53+glint+portal*(.055+broad*.073));' +
+    'water+=vec3(.028,.39,.47)*(caustic*.53+glint+portal*(.055+broad*.073)*(1.+.042*sin(t*1.21)));' +
     'water+=vec3(.071,.138,.104)*(1.-depth)*smoothstep(.62,.86,small);' +
     'gl_FragColor=vec4(water,1.);' +
     '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
