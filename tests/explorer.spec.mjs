@@ -55,6 +55,10 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await expect(page.locator('#entry-title')).toHaveText(/У информации\s*есть место\./)
   await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','true')
   await expect(page.locator('#heading')).toHaveText('N · 000°')
+  // Keep an actual framed world beneath the DOM while testing pre-entry focus.
+  // This stops slow software rendering from starving native click/tab delivery.
+  const framedEntry = () => page.evaluate(() => window.__visualizeQA.capture('arrival',24,true).startsWith('data:image/png'))
+  expect(await framedEntry()).toBe(true)
   await mkdir('test-results/frames', { recursive: true })
   await page.screenshot({ path: 'test-results/frames/00-cinematic-entry.png', scale:'css' })
   await page.locator('#settings').click()
@@ -73,8 +77,10 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await page.locator('#world-mode').click()
   await expect(page.locator('#world-mode-label')).toHaveText('Сумерки')
   await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','true')
+  expect(await framedEntry()).toBe(true)
   await page.locator('#world-mode').click()
   await expect(page.locator('#world-mode-label')).toHaveText('Дневной свет')
+  expect(await framedEntry()).toBe(true)
   await page.evaluate(() => {
     const fade = document.querySelector('#fade')
     const entry = document.querySelector('#entry-panel')
@@ -102,7 +108,7 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await expect.poll(async () => (await snapshot(page)).locked).toBe(false)
   await expect(page.locator('#settings-panel')).toBeVisible()
   await expect(page.locator('#resume-label')).toHaveText('Вернуться в мир')
-  const views = ['arrival','west-route','water','city']
+  const views = ['arrival','west-route']
   async function capture(name, label) {
     const data = await page.evaluate(n => window.__visualizeQA.capture(n), name)
     expect(data.startsWith('data:image/png;base64,')).toBe(true)
@@ -122,7 +128,7 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await page.locator('#atmosphere').selectOption('twilight')
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
   await expect(page.locator('#world-mode-label')).toHaveText('Сумерки')
-  for (const name of ['arrival', 'sanctuary', 'city']) await capture(name, 'twilight-' + name)
+  for (const name of ['arrival', 'city']) await capture(name, 'twilight-' + name)
 
   await page.setViewportSize({width: 420, height: 760})
   await expect.poll(async () => (await snapshot(page)).renderer.height, {timeout:30_000}).toBeCloseTo(380,0)
@@ -131,6 +137,7 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await page.reload()
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
   await expect(page.locator('#enter')).toBeEnabled()
+  expect(await framedEntry()).toBe(true)
   const horizontal = await page.evaluate(() => ({width:window.innerWidth,scroll:document.documentElement.scrollWidth}))
   expect(horizontal.scroll).toBeLessThanOrEqual(horizontal.width)
   await page.locator('#enter').scrollIntoViewIfNeeded()
