@@ -10,27 +10,77 @@
 <body>
 <main id="app" aria-label="Visualize Anything">
   <div id="viewport" aria-label="Трёхмерный мир" role="region"></div>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <symbol id="icon-archive" viewBox="0 0 24 24">
+      <path fill="#504263" d="M8 0h8v3h4v4h4v10h-4v4h-4v3H8v-3H4v-4H0V7h4V3h4z"/>
+      <path fill="#244358" d="M8 4h8v2h3v3h3v6h-3v3h-3v3H8v-3H5v-3H2V9h3V6h3z"/>
+      <path fill="#4effee" d="M11 4h2v3h2v2h2v2h3v2h-3v2h-2v2h-2v3h-2v-3H9v-2H7v-2H4v-2h3V9h2V7h2z"/>
+      <path fill="#173344" d="M11 8h2v2h2v4h-2v2h-2v-2H9v-4h2z"/>
+      <path fill="#adfff0" d="M11 11h2v2h-2z"/>
+    </symbol>
+    <symbol id="icon-isles" viewBox="0 0 24 16">
+      <path fill="currentColor" opacity=".47" d="M1 12h3v-2h3V8h2V6h3v3h2V7h2v3h4v2h3v2H1z"/>
+      <path fill="currentColor" d="M3 11h3V7h2v3h2V5h1V3h1V1h2v2h1v2h1v5h2V8h2v3h2v1h-4l-1 2h-3v1h-3l-1-2H7v-1H3z"/>
+      <path fill="#c1fff3" d="M11 7h1v2h-1zm3-2h1v2h-1zm4 5h1v1h-1z"/>
+    </symbol>
+    <symbol id="icon-gear" viewBox="0 0 20 20">
+      <path fill="currentColor" fill-rule="evenodd" d="M8 1h4v3h3V3h2v2h-1v3h3v4h-3v3h1v2h-2v-1h-3v3H8v-3H5v1H3v-2h1v-3H1V8h3V5H3V3h2v1h3zm0 6v1H7v4h1v1h4v-1h1V8h-1V7z"/>
+    </symbol>
+    <symbol id="icon-moon" viewBox="0 0 20 20">
+      <path fill="currentColor" d="M12 1H8v2H5v2H3v3H1v5h2v3h3v2h7v-2h3v-3h2v-2h-4v1h-3v-2H9V5h1V3h2z"/>
+      <path fill="#86f9eb" d="M16 3h1v2h2v1h-2v2h-1V6h-2V5h2z"/>
+    </symbol>
+    <symbol id="icon-sun" viewBox="0 0 20 20">
+      <path fill="currentColor" d="M8 1h3v3H8zm0 15h3v3H8zM1 8h3v3H1zm15 0h3v3h-3zM6 6h7v7H6zM3 3h2v2H3zm11 0h2v2h-2zM3 14h2v2H3zm11 0h2v2h-2z"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 25 16">
+      <path fill="currentColor" d="M1 7h17V5h-2V3h-2V1h3v2h2v2h2v2h3v2h-3v2h-2v2h-2v2h-3v-2h2v-2h2V9H1z"/>
+    </symbol>
+  </svg>
   <div id="hud" class="hud">
     <header class="topbar">
-      <div class="wordmark"><i aria-hidden="true">◈</i><div>VISUALIZE <strong>ANYTHING</strong><small>ПРОСТРАНСТВЕННАЯ ЛАБОРАТОРИЯ</small></div></div>
+      <div class="wordmark">
+        <svg class="brand-rune" aria-hidden="true"><use href="#icon-archive"/></svg>
+        <div><span>VISUALIZE <strong>ANYTHING</strong></span><small>Пространственная лаборатория</small></div>
+      </div>
       <div class="compass" aria-label="Азимут"><span id="heading">N · 000°</span></div>
-      <button id="settings" class="quiet" type="button" aria-controls="settings-panel">Настройки <kbd>Esc</kbd></button>
+      <button id="settings" class="quiet top-settings" type="button" aria-label="Настройки" aria-controls="settings-panel">
+        <svg aria-hidden="true"><use href="#icon-gear"/></svg><span>Настройки</span><kbd aria-hidden="true">Esc</kbd>
+      </button>
     </header>
     <span class="reticle" aria-hidden="true"></span>
     <div id="context" class="context" hidden></div>
     <footer class="statusbar">
-      <div class="location"><small>ЛОКАЦИЯ</small><strong id="region">Прибытие</strong></div>
-      <div id="world-mode" class="pill" aria-live="polite">Дневной свет</div>
+      <div class="location"><small>Локация</small><strong id="region">Прибытие</strong></div>
+      <ul class="keys" aria-label="Управление">
+        <li><kbd>W A S D</kbd><span>движение</span></li>
+        <li><kbd>Space</kbd><span>прыжок</span></li>
+        <li><kbd>Ctrl</kbd><span>присесть</span></li>
+        <li><kbd>Esc</kbd><span>меню</span></li>
+      </ul>
+      <button id="world-mode" class="pill mode-toggle" type="button" aria-pressed="true" aria-controls="viewport">
+        <svg class="mode-moon" aria-hidden="true"><use href="#icon-moon"/></svg>
+        <svg class="mode-sun" aria-hidden="true"><use href="#icon-sun"/></svg>
+        <span id="world-mode-label">Сумерки</span>
+      </button>
     </footer>
   </div>
   <section id="entry-panel" class="dialog entry" aria-labelledby="entry-title">
-    <div class="panel-card">
-      <p class="eyebrow"><span class="indicator"></span> Архив парящих островов</p>
-      <h1 id="entry-title">У информации<br>есть место.</h1>
-      <p>Осмотри затопленную площадь. Дорожка слева от входа ведёт к древнему храму с объёмным городом.</p>
-      <button id="enter" class="primary" type="button" disabled>Войти в мир <span class="arrow" aria-hidden="true"></span></button>
-      <button id="entry-settings" class="entry-settings" type="button" aria-controls="settings-panel">Настройки</button>
-      <ul class="keys" aria-label="Управление"><li><kbd>W A S D</kbd> движение</li><li><kbd>Space</kbd> прыжок</li><li><kbd>Ctrl</kbd> присесть</li><li><kbd>Esc</kbd> меню</li></ul>
+    <div class="panel-card archive-panel">
+      <span class="archive-crest" aria-hidden="true"></span>
+      <span class="side-ember ember-west" aria-hidden="true"></span>
+      <span class="side-ember ember-east" aria-hidden="true"></span>
+      <p class="eyebrow"><span class="indicator" aria-hidden="true"></span> Архив парящих островов</p>
+      <h1 id="entry-title"><span>У</span> <span>информации</span> <span>есть место.</span></h1>
+      <p class="entry-copy">Пройди от затопленных руин к древнему храму и рассмотри объёмный демонстрационный город. Дорожка слева ведёт к святилищу.</p>
+      <button id="enter" class="primary" type="button" disabled>
+        <svg class="cta-isles" aria-hidden="true"><use href="#icon-isles"/></svg>
+        <span>Войти в мир</span>
+        <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
+      </button>
+      <button id="entry-settings" class="entry-settings" type="button" aria-controls="settings-panel">
+        <svg aria-hidden="true"><use href="#icon-gear"/></svg><span>Настройки</span>
+      </button>
       <p id="entry-status" class="feedback" role="status"></p>
     </div>
   </section>
@@ -42,7 +92,10 @@
       <select id="atmosphere"><option value="daylight">Дневной свет</option><option value="twilight">Сумерки</option></select>
       <label for="quality">Графика</label>
       <select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select>
-      <button id="resume" class="primary" type="button" disabled>Вернуться в мир <span class="arrow" aria-hidden="true"></span></button>
+      <button id="resume" class="primary" type="button" disabled>
+        <span id="resume-label">Назад к входу</span>
+        <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
+      </button>
       <p class="feedback" id="settings-status" role="status"></p>
     </div>
   </section>
@@ -54,7 +107,10 @@
       <label for="city-node">Элемент демонстрационной модели</label>
       <select id="city-node"></select>
       <p class="feedback" id="city-details" aria-live="polite"></p>
-      <button id="city-return" class="primary" type="button">Вернуться к столу <span class="arrow" aria-hidden="true"></span></button>
+      <button id="city-return" class="primary" type="button">
+        <span>Вернуться к столу</span>
+        <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
+      </button>
     </div>
   </section>
   <div id="fade" class="fade" aria-hidden="true"></div>
