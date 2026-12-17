@@ -112,7 +112,8 @@ export class MapRenderer {
     const bounds=this.model.bounds, width=this.#surface.width,height=this.#surface.height
     const half=Math.min(width,height)*.50
     const spanX=Math.max(.1,bounds.maxX-bounds.minX),spanZ=Math.max(.1,bounds.maxZ-bounds.minZ)
-    const worldExtent=angle===0?Math.max(spanX,spanZ*width/height):Math.hypot(spanX,spanZ)*width/height
+    const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle))
+    const worldExtent=Math.max(c*spanX+s*spanZ,(s*spanX+c*spanZ)*width/height)
     const scale=(this.circular ? half/23 : (width-33)/worldExtent)*zoom
     const {center}=frame
     const previous=this.#painted

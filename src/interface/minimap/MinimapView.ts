@@ -234,7 +234,8 @@ export class MinimapView {
     const d=Math.round(Math.hypot(poi.position[0]-frame.player.feet[0],poi.position[2]-frame.player.feet[2]))
     const height=poi.position[1]-frame.player.feet[1]
     const vertical=Math.abs(height)>1.8?(height>0?' · выше':' · ниже'):''
-    return `${poi.label} · ${d} м${vertical}`
+    const otherLevel=frame.level&&poi.levelId!==frame.level.id?this.model.levels.find(level=>level.id===poi.levelId):undefined
+    return `${poi.label} · ${d} м${vertical}${otherLevel?' · '+otherLevel.label:''}`
   }
 
   private updateNorth(frame:MinimapFrame,small:boolean):void {
