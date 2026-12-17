@@ -144,12 +144,13 @@ export class LilyBeds {
 
 export function shallowGlints(f:Fabrication,p:P,seed:number){
   const R=random(seed),[x,y,z]=p;
+  const finishes=[0x293957,0x201735].map(emissive=>new T.MeshStandardMaterial({
+    color:0xffffff,roughness:.22,metalness:.17,emissive,emissiveIntensity:.41
+  }));
   for(let i=0;i<51;i++){
     const a=(R()-.5)*4.1,b=(R()-.54)*4.6, s=.08+R()*.42;
-    const puddle=f.object(f.nugget,
-      new T.MeshStandardMaterial({color:i%5===0?0x68477d:0x494d68,roughness:.22,metalness:.17,emissive:i%4?0x201735:0x293957,emissiveIntensity:.41}),
-      [x+a,y+.009+R()*.003,z+b],[s,.003,s*(.2+R()*.4)],R()*TAU,false);
-    puddle.name='Polished wet stone';
+    f.add(f.nugget,finishes[i%4===0?0:1],
+      [x+a,y+.009+R()*.003,z+b],[s,.003,s*(.2+R()*.4)],i%5===0?0x68477d:0x494d68,R()*TAU,0,0,false);
   }
 }
 
