@@ -1,4 +1,4 @@
-import type { MapCategory, MapModel, MapPoi, MapPoint, MinimapActions, MinimapFrame } from '../../minimap/contracts'
+import type { MapCategory, MapLevel, MapModel, MapPoi, MapPoint, MinimapActions, MinimapFrame } from '../../minimap/contracts'
 import { mapCategories, mapCategoryLabels } from '../../minimap/contracts'
 import { connectedLevels, MapRenderer } from './MapRenderer'
 import './minimap.css'
@@ -101,6 +101,7 @@ export class MinimapView {
   #lastOpacity=NaN
   #lastPreferences:MinimapFrame['preferences']|undefined
   #filterSource:MinimapFrame|undefined
+  #lastDisplayLevel:MapLevel|undefined
   #visiblePoints:readonly MapPoi[]=[]
   constructor(host:HTMLElement,readonly model:MapModel,readonly actions:MinimapActions){
     this.#root.className='minimap-root'
@@ -235,8 +236,8 @@ export class MinimapView {
   private description(poi:MapPoi,frame:MinimapFrame):string {
     const d=Math.round(Math.hypot(poi.position[0]-frame.player.feet[0],poi.position[2]-frame.player.feet[2]))
     const height=poi.position[1]-frame.player.feet[1]
-    const vertical=Math.abs(height)>1.8?(height>0?' · выше':' · ниже'):''
     const otherLevel=frame.level&&poi.levelId!==frame.level.id?this.model.levels.find(level=>level.id===poi.levelId):undefined
+    const vertical=otherLevel&&Math.abs(height)>=.12?(height>0?' · выше':' · ниже'):''
     return `${poi.label} · ${d} м${vertical}${otherLevel?' · '+otherLevel.label:''}`
   }
 
@@ -257,7 +258,8 @@ export class MinimapView {
   private points(frame:MinimapFrame):readonly MapPoi[] {
     const cached=this.#filterSource
     if(cached?.points!==frame.points||cached?.preferences.categories!==frame.preferences.categories||cached?.level!==frame.level){
-      const levels=connectedLevels(this.model,frame.level)
+      if(frame.level)this.#lastDisplayLevel=frame.level
+      const levels=connectedLevels(this.model,frame.level??this.#lastDisplayLevel??this.model.levels[0])
       this.#visiblePoints=frame.points.filter(poi=>levels.has(poi.levelId)&&frame.preferences.categories.includes(poi.kind))
       this.#filterSource=frame
     }

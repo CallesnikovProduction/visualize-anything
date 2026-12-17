@@ -98,6 +98,7 @@ export class MapRenderer {
   #view:MapProjection|undefined
   #layerKey:string|undefined
   #levelId:string|undefined
+  #lastLevel:MapLevel|undefined
   #painted:MinimapFrame|undefined
   #paintedPoints:readonly MapPoi[]|undefined
   #sortedPoints:readonly MapPoi[]=[]
@@ -190,10 +191,12 @@ export class MapRenderer {
   }
 
   private sheet(level?:MapLevel):StaticSheet {
-    if(this.#levelId!==level?.id||!this.#layerKey){
-      this.#levelId=level?.id
-      const levels=connectedLevels(this.model,level)
-      this.#layerKey=(level?.islandId??'*')+'|'+[...levels].sort().join(',')
+    if(level)this.#lastLevel=level
+    const display=level??this.#lastLevel??this.model.levels[0]
+    if(this.#levelId!==display?.id||!this.#layerKey){
+      this.#levelId=display?.id
+      const levels=connectedLevels(this.model,display)
+      this.#layerKey=(display?.islandId??'*')+'|'+[...levels].sort().join(',')
       if(!this.#sheets.has(this.#layerKey)){
         // Clear oldest sheets before new allocations; stacked future worlds
         // must not grow multipage maps without a bound.
