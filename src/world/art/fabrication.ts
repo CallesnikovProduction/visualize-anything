@@ -14,12 +14,16 @@ export type Tint = string | number | T.Color;
 
 function atlas() {
   const a = new Uint8Array(64 * 64 * 4), R = random(67355);
-  const ctl = Array.from({length:64},R);
+  const macro=Array.from({length:64},R), quartz=Array.from({length:1024},R);
   for(let y=0;y<64;y++) for(let x=0;x<64;x++){
     const i=(y*64+x)*4;
-    const grain = .42*ctl[(x>>3) + 8*(y>>3)] + .31*Math.sin((x+y*.42)*.47) + .24*R();
-    const base=186+52*grain-42*Number((y%23===0 && x>12&&x<47)||(x*127+y*83)%541===0);
-    a[i]=base+5;a[i+1]=base+2;a[i+2]=base;a[i+3]=255;
+    const coarse=macro[((x+((y>>3)&1)*3)>>3)%8+8*(y>>3)];
+    const fine=quartz[(x>>1)+32*(y>>1)];
+    // Two isotropic grain scales with angular mineral pits. No linear wood-like streaks.
+    const grain=.48*coarse+.33*fine+.19*R();
+    const chipping=((x*101+y*83)%191<3)&&fine<.67;
+    const base=156+72*grain-(chipping?37:0);
+    a[i]=base+4;a[i+1]=base+3;a[i+2]=base;a[i+3]=255;
   }
   const t=new T.DataTexture(a,64,64);
   t.colorSpace=T.SRGBColorSpace;t.magFilter=T.NearestFilter;t.minFilter=T.NearestMipmapNearestFilter;

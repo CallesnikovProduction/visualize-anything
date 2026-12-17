@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {AtmosphereMode} from '../../core/contracts';
 import {Fabrication,random,TAU} from './fabrication';
 import type {P} from './fabrication';
+import {livingLight} from './livingLight';
 
 const skyFrag = String.raw`
 varying vec3 direction;
@@ -49,7 +50,7 @@ export class Atmosphere {
   private readonly hemi=new T.HemisphereLight(0xaedfff,0x536b68,1.25);
   private readonly sun=new T.DirectionalLight(0xffedcb,2.6);
   private readonly fog=new T.FogExp2(0xa1d7df,.0265);
-  private readonly lamps:Array<{light:T.PointLight,day:number,twilight:number}>=[];
+  private readonly lamps:Array<{light:T.PointLight,day:number,twilight:number,phase:number,warmth:number}>=[];
   private target=0;
   value=0;
   constructor(private readonly scene:T.Scene, private readonly group:T.Group) {
@@ -73,20 +74,25 @@ export class Atmosphere {
   }
   localLight(p:P,color:number,day:number,evening:number,range:number) {
     const light=new T.PointLight(color,day,range,2);light.position.set(...p);
-    this.lamps.push({light,day,twilight:evening});this.group.add(light);
+    const c=light.color, warmth = T.MathUtils.smoothstep(c.r-c.b,.12,.56);
+    const phase= p[0]*.613+p[2]*.391;
+    this.lamps.push({light,day,twilight:evening,phase,warmth});this.group.add(light);
   }
   setMode(mode:AtmosphereMode){this.target=mode==='daylight'?0:1}
   update(dt:number,elapsed:number){
     this.value+=(this.target-this.value)*(1-Math.exp(-dt*2.42));
     const t=this.value, sunColor=new T.Color(0xffedcb).lerp(new T.Color(0x8caafd),t);
     this.skyMat.uniforms.dusk.value=t;
-    this.sun.color.copy(sunColor);this.sun.intensity=2.13-1.67*t;
+    this.sun.color.copy(sunColor);this.sun.intensity=2.29-1.79*t;
     this.hemi.color.setHex(0xaedfff).lerp(new T.Color(0x686ba1),t);
     this.hemi.groundColor.setHex(0x66786e).lerp(new T.Color(0x443557),t);
-    this.hemi.intensity=1.47-.47*t;
-    this.fog.color.setHex(0xa4d3e4).lerp(new T.Color(0x383d74),t);
+    this.hemi.intensity=1.16-.26*t;
+    this.fog.color.setHex(0x7db8cb).lerp(new T.Color(0x383d74),t);
     this.fog.density=.0235+.005*t;
-    for(const lamp of this.lamps)lamp.light.intensity=lamp.day+(lamp.twilight-lamp.day)*t;
+    for(const lamp of this.lamps){
+      const accent=lamp.day+(lamp.twilight-lamp.day)*t;
+      lamp.light.intensity=accent*livingLight(elapsed,lamp.phase,lamp.warmth,t);
+    }
     this.starMat.opacity=.21+.30*t;
     const xyz=this.layers.geometry.attributes.position;
     for(let i=0;i<this.particles.length;i++){

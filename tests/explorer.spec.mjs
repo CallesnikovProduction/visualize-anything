@@ -22,6 +22,7 @@ function stats(values) {
 }
 
 test('production: settings, resize, named art views, reload and no network', async ({page}, info) => {
+  test.setTimeout(150_000)
   const errors = []
   const remote = []
   page.on('pageerror', e => errors.push(String(e)))
@@ -30,14 +31,45 @@ test('production: settings, resize, named art views, reload and no network', asy
   await start(page)
   await expect(page.locator('#entry-title')).toHaveText(/У информации\s*есть место\./)
   await mkdir('test-results/frames', { recursive: true })
-  await page.screenshot({ path: 'test-results/frames/00-entry.png' })
-  const views = ['arrival','water','ruins','abyss','sanctuary','city']
+  await page.screenshot({ path: 'test-results/frames/00-entry.png', scale:'css' })
+  await page.evaluate(() => {
+    const fade = document.querySelector('#fade')
+    const entry = document.querySelector('#entry-panel')
+    const samples = []
+    const watch = new MutationObserver(() => samples.push({opacity:Number(fade.style.opacity), hidden:entry.hidden}))
+    watch.observe(fade, {attributes:true, attributeFilter:['style']})
+    window.__entrySamples = () => { watch.disconnect(); return samples }
+  })
+  await enter(page)
+  // pointerLockElement may be set before the app's pointerlockchange callback.
+  await expect.poll(async () => (await snapshot(page)).panel, {timeout:30_000}).toBe('none')
+  await expect.poll(async () => (await snapshot(page)).entering, {timeout:30_000}).toBe(false)
+  const fadeSamples = await page.evaluate(() => window.__entrySamples())
+  expect(fadeSamples.some(sample => sample.opacity > 0 && sample.opacity < 1 && !sample.hidden)).toBe(true)
+  expect(fadeSamples.some(sample => sample.opacity === 1 && sample.hidden)).toBe(true)
+  expect(fadeSamples.at(-1)).toEqual({ opacity:0, hidden:true })
+  await info.attach('entry-transition', {body:JSON.stringify(fadeSamples), contentType:'application/json'})
+  expect(await page.locator('#viewport canvas').evaluate(c => getComputedStyle(c).imageRendering)).toBe('pixelated')
+  expect(await page.locator('#viewport').evaluate(n => getComputedStyle(n,'::after').backgroundImage)).toContain('radial-gradient')
+  const display = await page.locator('#viewport').evaluate(n => ({w:n.clientWidth,h:n.clientHeight}))
+  const raster = (await snapshot(page)).renderer
+  expect(display.w / raster.width).toBeCloseTo(2,1)
+  expect(display.h / raster.height).toBeCloseTo(2,1)
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await snapshot(page)).locked).toBe(false)
+  const views = ['arrival','west-route','water','ruins','abyss','sanctuary','city']
   async function capture(name, label) {
     const data = await page.evaluate(n => window.__visualizeQA.capture(n), name)
     expect(data.startsWith('data:image/png;base64,')).toBe(true)
     const bytes = Buffer.from(data.split(',')[1], 'base64')
     expect(bytes.length).toBeGreaterThan(9000)
-    await writeFile('test-results/frames/' + label + '.png', bytes)
+    await writeFile('test-results/frames/' + label + '-raster.png', bytes)
+    if (['daylight-arrival','daylight-west-route','twilight-city'].includes(label)) {
+      // Browser compositing is part of the effect: nearest-upscaled world and vignette.
+      await page.locator('#hud').evaluate(n => { n.style.visibility = 'hidden' })
+      try { await page.screenshot({ path:'test-results/frames/' + label + '.png', scale:'css' }) }
+      finally { await page.locator('#hud').evaluate(n => { n.style.visibility = '' }) }
+    }
   }
   for (const name of views) await capture(name, 'daylight-' + name)
 
@@ -48,7 +80,8 @@ test('production: settings, resize, named art views, reload and no network', asy
   for (const name of ['arrival', 'sanctuary', 'city']) await capture(name, 'twilight-' + name)
 
   await page.setViewportSize({width: 420, height: 760})
-  await expect.poll(async () => (await snapshot(page)).renderer.height).toBeGreaterThanOrEqual(720)
+  await expect.poll(async () => (await snapshot(page)).renderer.height, {timeout:30_000}).toBeCloseTo(380,0)
+  expect(await page.locator('#viewport').evaluate(n => n.clientHeight)).toBe(760)
   await capture('city', 'mobile-view')
   await page.reload()
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
@@ -57,11 +90,16 @@ test('production: settings, resize, named art views, reload and no network', asy
   await info.attach('runtime-errors', { body: JSON.stringify({errors, remote}), contentType: 'application/json' })
 })
 
-test('captured mouse/keyboard, four directions, jump, crouch, fall recovery', async ({page}) => {
+test('reduced-motion entry, captured keyboard, four directions, jump, crouch, fall recovery', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
   await start(page)
   await quality(page, 'low')
   await page.locator('#resume').click()
   await expect.poll(async () => (await snapshot(page)).locked).toBe(true)
+  await expect.poll(async () => (await snapshot(page)).panel).toBe('none')
+  await expect(page.locator('#entry-panel')).toBeHidden()
+  expect((await snapshot(page)).entering).toBe(false)
+  expect(await page.locator('#fade').evaluate(node => Number(node.style.opacity))).toBe(0)
   const feet = async () => (await snapshot(page)).player.feet
   async function pulse(key, axis, direction) {
     const start = (await feet())[axis]
@@ -95,27 +133,41 @@ test('captured mouse/keyboard, four directions, jump, crouch, fall recovery', as
 })
 
 
-test('real approach, left-click Focused View, shared demo data and safe return', async ({page}, info) => {
-  test.setTimeout(165_000)
-  await page.setViewportSize({width: 660, height: 475})
+test('real LEFT approach, left-click Focused View, shared demo data and safe return', async ({page}, info) => {
+  test.setTimeout(230_000)
+  await page.setViewportSize({width: 580, height: 395})
   await start(page)
   await quality(page, 'low')
   await page.locator('#resume').click()
   await expect.poll(async () => (await snapshot(page)).locked).toBe(true)
-  // Wait for pointerlockchange to finish clearing stale keys before the long hold.
   await expect.poll(async () => (await snapshot(page)).panel).toBe('none')
-  const track = []
-  try {
-    for (let i=0; i<25; i++) {
-      await page.keyboard.down('KeyW')
-      await page.waitForTimeout(1900)
-      const now = await snapshot(page)
-      track.push({i,feet:now.player.feet,locked:now.locked,target:now.focused})
-      if (now.focused === 'city-table') break
-    }
-  } finally { await page.keyboard.up('KeyW') }
+  await expect.poll(async () => (await snapshot(page)).entering).toBe(false)
+  const initial = await snapshot(page)
+  expect(initial.player.yaw).toBeCloseTo(0, 3)
+  expect(initial.focused).toBeNull()
+  const track = [{leg:'spawn', feet: initial.player.feet, yaw: initial.player.yaw}]
+  const walk = async (key, label, finish) => {
+    try {
+      await page.keyboard.down(key)
+      await expect.poll(async () => finish(await snapshot(page)), {timeout:58_000, intervals:[40,60,75]}).toBe(true)
+    } finally { await page.keyboard.up(key) }
+    const now = await snapshot(page)
+    expect(now.locked).toBe(true)
+    expect(now.respawns).toBe(0)
+    track.push({leg:label,feet:now.player.feet,yaw:now.player.yaw,target:now.focused})
+  }
+  await walk('KeyA', 'left from daylight spawn', s => s.player.feet[0] < -5.86)
+  expect(Math.abs(track.at(-1).feet[2] - initial.player.feet[2])).toBeLessThan(.13)
+  await walk('KeyW', 'west bank to the stairs', s => s.player.feet[2] < 3.62)
+  await walk('KeyA', 'left through the west entrance', s => s.player.feet[0] < -15.25)
+  await expect(page.locator('#region')).toHaveText('AI City Sanctuary')
+  expect((await snapshot(page)).player.feet[1]).toBeCloseTo(.48, 2)
+  // Relative DOM motion passes through the production locked mouse handler. The position
+  // itself is reached with actual A/W keyboard controls, never through a QA teleport.
+  await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', {movementX:-731, movementY:-30})))
+  await expect.poll(async () => (await snapshot(page)).player.yaw).toBeCloseTo(Math.PI / 2, 2)
+  await expect.poll(async () => (await snapshot(page)).focused).toBe('city-table')
   await info.attach('walk-record',{body:JSON.stringify(track),contentType:'application/json'})
-  expect(track.at(-1)?.target, JSON.stringify(track)).toBe('city-table')
   await expect(page.locator('#context')).toContainText('ЛКМ')
   await page.mouse.down({button:'left'})
   await page.mouse.up({button:'left'})

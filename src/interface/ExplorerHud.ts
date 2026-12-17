@@ -15,6 +15,8 @@ export class ExplorerHud {
   readonly viewport = at('viewport')
   readonly #abort = new AbortController()
   readonly #entry = at('entry-panel')
+  readonly #enter = at<HTMLButtonElement>('enter')
+  readonly #resume = at<HTMLButtonElement>('resume')
   readonly #settings = at('settings-panel')
   readonly #city = at('city-panel')
   readonly #fade = at('fade')
@@ -44,6 +46,15 @@ export class ExplorerHud {
     this.#city.hidden = panel !== 'city'
     if (panel === 'settings') this.#atmosphere.focus({ preventScroll: true })
     if (panel === 'city') at('city-return').focus({ preventScroll: true })
+  }
+
+  ready(): void {
+    this.#enter.disabled = false
+    this.#resume.disabled = false
+  }
+
+  entering(active: boolean): void {
+    this.#entry.inert = this.#settings.inert = active
   }
 
   setMode(mode: AtmosphereMode): void {

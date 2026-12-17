@@ -2,24 +2,42 @@ import type { PlayerInput } from '../../core/contracts'
 
 const controlKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ControlLeft', 'ControlRight', 'KeyE'])
 
+/** Chromium can report a half-viewport center warp as the first locked mouse sample. */
+export function isAcquisitionWarp(dx: number, dy: number, width: number, height: number): boolean {
+  const centered = (delta: number, span: number) => span >= 100 && Math.abs(Math.abs(delta) - span / 2) <= 2
+  return centered(dx, width) || centered(dy, height)
+}
+
 /** Owns keyboard events and pointer lock, never writes to the player or scene. */
 export class DesktopInput {
   readonly #abort = new AbortController()
+  readonly #viewport: HTMLElement
   readonly #held = new Set<string>()
+  #lockReady = false
+  #firstLockedMotion = false
 
   constructor(
-    private readonly viewport: HTMLElement,
+    viewport: HTMLElement,
     onLook: (dx: number, dy: number) => void,
     onLock: (locked: boolean) => void,
     onInteract: () => void,
   ) {
+    this.#viewport = viewport
     const opts = { signal: this.#abort.signal }
     document.addEventListener('pointerlockchange', () => {
       this.clear()
-      onLock(this.active())
+      this.#lockReady = this.hasPointerLock()
+      this.#firstLockedMotion = this.#lockReady
+      onLock(this.#lockReady)
     }, opts)
     document.addEventListener('mousemove', event => {
-      if (this.active()) onLook(event.movementX, event.movementY)
+      if (!this.active()) return
+      const {movementX: dx, movementY: dy} = event
+      if (this.#firstLockedMotion && (dx !== 0 || dy !== 0)) {
+        this.#firstLockedMotion = false
+        if (event.isTrusted && isAcquisitionWarp(dx, dy, this.#viewport.clientWidth, this.#viewport.clientHeight)) return
+      }
+      onLook(dx, dy)
     }, opts)
     document.addEventListener('keydown', event => {
       if (!this.active() || !controlKeys.has(event.code)) return
@@ -37,15 +55,17 @@ export class DesktopInput {
     }, opts)
   }
 
-  active(): boolean { return document.pointerLockElement === this.viewport }
+  private hasPointerLock(): boolean { return document.pointerLockElement === this.#viewport }
+
+  active(): boolean { return this.#lockReady && this.hasPointerLock() }
 
   async capture(): Promise<void> {
-    if (this.active()) return
-    if (!this.viewport.requestPointerLock) throw new Error('Браузер не поддерживает захват курсора.')
-    await this.viewport.requestPointerLock()
+    if (this.hasPointerLock()) return
+    if (!this.#viewport.requestPointerLock) throw new Error('Браузер не поддерживает захват курсора.')
+    await this.#viewport.requestPointerLock()
   }
 
-  release(): void { if (this.active()) document.exitPointerLock() }
+  release(): void { if (this.hasPointerLock()) document.exitPointerLock() }
   clear(): void { this.#held.clear() }
 
   snapshot(): PlayerInput {
