@@ -80,11 +80,11 @@ export class Atmosphere {
     this.value+=(this.target-this.value)*(1-Math.exp(-dt*2.42));
     const t=this.value, sunColor=new T.Color(0xffedcb).lerp(new T.Color(0x8caafd),t);
     this.skyMat.uniforms.dusk.value=t;
-    this.sun.color.copy(sunColor);this.sun.intensity=2.13-1.67*t;
+    this.sun.color.copy(sunColor);this.sun.intensity=2.29-1.79*t;
     this.hemi.color.setHex(0xaedfff).lerp(new T.Color(0x686ba1),t);
     this.hemi.groundColor.setHex(0x66786e).lerp(new T.Color(0x443557),t);
-    this.hemi.intensity=1.47-.47*t;
-    this.fog.color.setHex(0xa4d3e4).lerp(new T.Color(0x383d74),t);
+    this.hemi.intensity=1.16-.26*t;
+    this.fog.color.setHex(0x7db8cb).lerp(new T.Color(0x383d74),t);
     this.fog.density=.0235+.005*t;
     for(const lamp of this.lamps)lamp.light.intensity=lamp.day+(lamp.twilight-lamp.day)*t;
     this.starMat.opacity=.21+.30*t;

@@ -7,6 +7,8 @@ import {arch,pillar,glyph,perch,floor,cityPlinth,lantern} from './masonry';
 import {colossalOak,boulders,crystals,distantForest,mushrooms,lawn,skyIsland,vine} from './nature';
 import {Atmosphere,highClouds} from './atmosphere';
 import {Waterworks,LilyBeds,shallowGlints} from './water';
+import {plazaSections,sanctuaryFrame,sanctuaryToWorld} from '../layout';
+import {buildPlazaLandscape} from './plazaScape';
 
 function banner(f:Fabrication,p:P,shade:number,flip=false){
   const [x,y,z]=p;
@@ -78,9 +80,12 @@ function frame(f:Fabrication,o:LandmarkSpec) {
   return arcMarker(f.root,[x,y+h+1.26,z-.044],0x57f1ed,.57);
 }
 
-function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere,water:Waterworks) {
+function templeLocal([x,y,z]:P):P {
+  return [sanctuaryFrame.offsetZ-z,y,x-sanctuaryFrame.offsetX];
+}
+function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere) {
   for(const p of layout.obstacles.filter(o=>o.id.startsWith('aisle-column-'))){
-    const [x,_y,z]=p.center;
+    const [x,_y,z]=templeLocal(p.center);
     pillar(f,x,.48,z,1.06,3.72,499+Math.floor(x*3+z*5));
   }
   for(const [i,z] of [-10.25,-14,-17.75,-20.5].entries()){
@@ -106,6 +111,7 @@ function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere,water:Wat
     banner(f,[side*4.43,4.21,-19.62],0x513671);
     banner(f,[side*5.73,4.7,-10.16],0x41355f);
     perch(f,[side*3.65,.48,-10.76],.99);
+    atm.localLight(sanctuaryToWorld([side*3.65,1.41,-10.71]),0xffb74d,8.6,13.9,5.0);
     crystals(f,[side*3.44,.48,-17.48],681+side,.73);
     mushrooms(f,[side*3.3,.48,-13.33],777+side,true,1.45);
     for(let j=0;j<4;j++)lawn(f,[side*(5.60+j*.41),.48,-12.83-j*1.83],.48,37,712+j+side*35,1.11);
@@ -134,19 +140,19 @@ function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere,water:Wat
   arcaneRay(f,[0,2.14,-21.18],0xba67ff,3.7,2.4,.72);
   const shrine=layout.landmarks.find(o=>o.kind==='shrine');
   if(shrine){
-    const [x,y,z]=shrine.position;
+    const [x,y,z]=templeLocal(shrine.position);
     for(let i=0;i<4;i++)f.block([x,y+.11+i*.22,z],[1.26-.17*i,.22,.88-.10*i],cool[i+2]);
     crystals(f,[x,y+.89,z],380,1.25);
-    atm.localLight([x,y+2.04,z+.34],0xba6cff,12.8,19.5,6.3);
+    atm.localLight(sanctuaryToWorld([x,y+2.04,z+.34]),0xba6cff,12.8,19.5,6.3);
     for(let s of [-1,1]){lantern(f,[x+s*2.15,y+.032,z+.55],.89);lawn(f,[x+s*1.73,y,z],.38,43,719+s)}
   }
   shallowGlints(f,[0,.48,-13.8],859);
   const table=layout.landmarks.find(o=>o.kind==='city-table');
   if(!table)return;
-  const [x,y,z]=table.position;
+  const [x,y,z]=templeLocal(table.position);
   cityPlinth(f,[x,y-(table.size?.[1]??1.06),z]);
-  atm.localLight([x,y+.21,z+.18],0xb584ff,6.9,13.1,6.7);
-  return new DemoCity(f.root,table.position);
+  atm.localLight(sanctuaryToWorld([x,y+.21,z+.18]),0xb584ff,6.9,13.1,6.7);
+  return new DemoCity(f.root,[x,y,z]);
 }
 
 function ruinBank(f:Fabrication,s:number) {
@@ -184,66 +190,60 @@ class ArcaneEnvironment implements Environment {
     const f=this.art;
     this.atmosphere=new Atmosphere(scene,this.root);
     this.water=new Waterworks(this.root);
-    for(const [i,box] of layout.walkables.entries())floor(f,box,710+i*9);
+    for(const [i,box] of layout.walkables.entries()){
+      if(box.size[0]<.055||box.size[2]<.055||['pool-shelf-west','pool-shelf-east'].includes(box.id))continue;
+      floor(f,box,710+i*9);
+    }
     // Nonwalkable lower rock faces continue all the way to the drop.
     skyIsland(f,[-.3,-.31,2.8],9.75,7.1,10.35,835);
-    skyIsland(f,[0,-.28,-14.5],7.45,5.74,7.12,366);
+    skyIsland(f,sanctuaryToWorld([0,-.30,-14.5]),7.12,5.74,7.16,366);
+    const joinRng=random(9448);
+    for(let i=0;i<15;i++){
+      // Nonwalkable cladding stays below the approaches defined by the layout.
+      const p=sanctuaryToWorld([(i-7)*.59,-.84-joinRng()*.47,-8.26+(joinRng()-.5)*.23]);
+      f.rock(p,[.93+joinRng()*.29,.49+joinRng()*.21,.38+joinRng()*.24],
+        ['#465758','#4a5a59','#56655e','#586560'][i%4],(.41+joinRng())*TAU);
+    }
+    skyIsland(f,[0,-.32,-7.74],4.68,3.53,2.92,1137);
+    let portal:P=[0,0,-6.68];
     for(const o of layout.landmarks){
       if(o.kind==='tree')colossalOak(f,o.position);
-      if(o.kind==='portal')this.wisps.push(frame(f,o));
+      if(o.kind==='portal'){portal=o.position;this.wisps.push(frame(f,o));}
     }
-    this.atmosphere.localLight([0,2.7,-5.8],0x41ede4,12,24.0,10.2);
+    this.atmosphere.localLight([portal[0],portal[1]+2.21,portal[2]+.44],0x39e3df,16,28.0,10.2);
     const pool=layout.landmarks.find(o=>o.kind==='water');
     if(pool){
       const [w,_y,d]=pool.size??[10,.15,13];
-      this.water.pond(pool.position,w,d);this.lily=new LilyBeds(this.root,pool.position,w,d);
-      const [X,Y,Z]=pool.position,R=random(9712);
-      for(let j=0;j<44;j++){
-        const side=j%2?1:-1,k=1.0+R()*.61;
-        let x=X+side*(w*.485+(R()-.5)*.31),z=Z+(R()-.5)*d*.96;
-        const top=Y+.07+R()*.14;
-        f.rock([x,top-.109,z],[.13*k,.119+R()*.088,.17*k],cool[j%cool.length],R()*TAU);
-        if(j%2===0)lawn(f,[x,top,z],.15,12,1255+j,.71);
-        if(j%7===3)mushrooms(f,[x-.059*side,top,z],1355+j,false,.54);
-      }
-
+      this.water.pond(pool.position,w,d,plazaSections);
+      this.lily=new LilyBeds(this.root,pool.position,w,d,plazaSections);
     }
-    for(let s of [-1,1]){
-      ruinBank(f,s);
-      const x=s*(s===-1?7.2:7.54);
-      pillar(f,x,0,7.55,.82,3.34,880+s);
-      arch(f,[x+s*.039,3.16,8.76],1.21,1.34,.70,Math.PI/2,590+s,10,false,true);
-      perch(f,[s*4.44,0,7.36],1.04);
-      lawn(f,[s*4.83,0,7.1],.45,52,716+s);
-      mushrooms(f,[s*4.98,0,8.21],739+s,false,1.07);
-      this.atmosphere.localLight([s*4.44,.92,7.17],0xffb453,6.8,14.3,7);
-      for(let j=0;j<7;j++)lawn(f,[s*(s===-1?6.03:4.56),0,5.2-j*1.79],.39,37,200+j+s,1.33);
-      for(let j=0;j<5;j++)crystals(f,[s*(s===-1?6.16:4.43),0,4.8-j*2.2],679+j*s,.38,true);
-      for(let j=0;j<4;j++){
-        const wrap=new T.Group();
-        wrap.position.set(s*6.25,5.18+j*.18,-10.25-j*2.85);
-        const count=4+j;
-        // A small independently moving set shares the same procedural geometry.
-        f.flush();
-        for(let k=0;k<count;k++)vine(f,[(k-count*.5)*.17,0,j*.02],.77+(k%3)*.33,173+k+4*j+s);
-        f.flush(wrap);this.root.add(wrap);this.vines.push(wrap);
-      }
+    buildPlazaLandscape(f,plazaSections,layout.obstacles,this.atmosphere,layout.spawn.position,portal);
+    for(const b of layout.obstacles.filter(o=>o.id.startsWith('arrival-pillar-'))){
+      const [x,y,z]=b.center, [w,h]=b.size;
+      pillar(f,x,y-h*.5,z,w*.94,h,880+(x<0?-1:1));
     }
-    for(let side of [-1,1]){
-      perch(f,[side*2.49,.012,7.72],.83);
-      boulders(f,[side*2.26,-.12,7.90],.40,779+side);
-      lawn(f,[side*2.32,.009,7.92],.63,79,812+side,1.18);
-      mushrooms(f,[side*2.04,.015,8.24],980+side,false,1.12);
+    ruinBank(f,1);
+    const sanctuary=new T.Group();
+    sanctuary.name='AI City Sanctuary / West Wing';
+    sanctuary.position.set(sanctuaryFrame.offsetX,0,sanctuaryFrame.offsetZ);sanctuary.rotation.y=sanctuaryFrame.yaw;
+    this.root.add(sanctuary);
+    const temple=new Fabrication(sanctuary);
+    this.city=makeSanctuary(temple,layout,this.atmosphere);
+    temple.flush();
+    for(let s of [-1,1])for(let j=0;j<3;j++){
+      const wrap=new T.Group();
+      wrap.position.set(s*6.25,5.18+j*.18,-10.25-j*2.85);
+      const count=4+j;
+      for(let k=0;k<count;k++)vine(temple,[(k-count*.5)*.17,0,j*.02],.77+(k%3)*.33,173+k+4*j+s);
+      temple.flush(wrap);sanctuary.add(wrap);this.vines.push(wrap);
     }
-    this.atmosphere.localLight([-2.46,.89,7.59],0xffa536,5.2,11.3,4.4);
-    this.city=makeSanctuary(f,layout,this.atmosphere,this.water);
     for(let k=0;k<6;k++){
-      const landmarks:P[]=[[18,7.9,-34],[-19,12.1,-45],[33,15.4,-51],[-29,1.7,-23],[40,4.6,2],[20,-2.87,-13]];
+      const landmarks:P[]=[[18.8,11.7,-30],[-22,9.2,-45],[32,15.8,-52],[-32,1.6,-18],[29,4.6,2],[20,-2.87,-13]];
       const p=landmarks[k];
       skyIsland(f,p,5.25+(k%3)*.67,6.1+(k%4)*1.21,4.1,382+k);
       distantForest(f,p,10+(k%4),183+k);
       this.water.fall([p[0]+(k%2?.69:-1.76),p[1]+.10,p[2]+3.11],.69+(k%3)*.41,8.8, .06,.93);
-      if(k<3){
+      if(k===0||k===2){
         this.water.fall([p[0]+1.52,p[1]+.09,p[2]+3.44],.42,7.5,.11,.81);
         pillar(f,p[0]-1.1,p[1],p[2]+.31,.48,1.79,445+k);
         pillar(f,p[0]+1.1,p[1],p[2]+.31,.48,1.79,449+k);

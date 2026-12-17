@@ -3,6 +3,23 @@ import * as T from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {random,TAU,Fabrication} from './fabrication';
 
+/** Physical row boundaries supplied by the plaza layout; not a screen contour. */
+export interface WaterSpan { readonly z0:number; readonly z1:number; readonly west:number; readonly east:number }
+function reflectSurface(anchor:P,width:number,depth:number,sections?:readonly WaterSpan[]) {
+  if(!sections?.length)return new T.PlaneGeometry(width,depth);
+  const [X,,Z]=anchor, v:number[]=[], u:number[]=[], idx:number[]=[];
+  const low=sections[0].z0, high=sections.at(-1)!.z1;
+  for(const row of sections){
+    const n=v.length/3, a=(row.z0-low)/(high-low), b=(row.z1-low)/(high-low);
+    v.push(row.west-X,Z-row.z0,0,row.east-X,Z-row.z0,0,row.west-X,Z-row.z1,0,row.east-X,Z-row.z1,0);
+    u.push(0,a,1,a,0,b,1,b);idx.push(n,n+2,n+1,n+1,n+2,n+3);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+  g.setIndex(idx);g.computeVertexNormals();
+  return g;
+}
+
 const waterShader = {
   name:'Arcane reflective basin',
   uniforms:{
@@ -16,16 +33,22 @@ const waterShader = {
   fragmentShader:
     'uniform sampler2D tDiffuse; uniform vec3 color; uniform float clock,twilight; varying vec4 mirrorUv; varying vec3 world; varying vec2 surf;' +
     'float hash(vec2 p){return fract(sin(dot(p,vec2(49.7,137.17)))*15478.713);}' +
-    'void main(){vec2 xz=floor(world.xz*30.0)/30.0; vec2 uv=mirrorUv.xy/mirrorUv.w;' +
-    'float a=sin(xz.x*13.7+xz.y*4.3-clock*.93); float b=sin(xz.y*18.3-xz.x*2.01+clock*1.2);float c=sin(xz.y*52.+xz.x*7.2-clock*.49);' +
-    'vec2 offset=vec2(a*.006+c*.0011,b*.003+a*.003); vec3 reflection=texture2D(tDiffuse,clamp(uv+offset,.001,.999)).rgb;' +
-    'float grazing=pow(1.-abs(normalize(cameraPosition-world).y),3.7);' +
-    'float ledge=smoothstep(.0,.075,min(min(surf.x,1.-surf.x),min(surf.y,1.-surf.y)));' +
-    'vec3 stone=mix(vec3(.065,.104,.081),vec3(.024,.113,.11),ledge);' +
-    'float teal=(max(0.,1.-abs(xz.x*.25)))*(1.-smoothstep(-6.,1.,xz.y))*.118;' +
-    'float flash=pow(max(0.,(a*.43+b*.39+c*.18)),21.)*.11; float glint=step(.984,hash(floor(xz*vec2(13.,9.))))*.011;' +
-    'vec3 water=mix(stone*(1.-.58*twilight),color*(.72+.27*b),ledge*.69)*(.95+.11*b);' +
-    'water=mix(water,reflection*vec3(.24,.73,.68),.16+.63*grazing)*(.81+.19*ledge); water+=vec3(.021,.51,.55)*(flash+glint+teal*1.29); water+=((1.-ledge)*.012)*(b+1.);' +
+    'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}' +
+    'void main(){vec2 xz=floor(world.xz*34.)/34.; vec2 uv=mirrorUv.xy/mirrorUv.w;' +
+    'float t=clock;float broad=noise(xz*vec2(.63,1.48)+vec2(-.19,.13)*t);float small=noise(xz*vec2(1.88,5.28)+vec2(.04,-.25)*t);' +
+    'float wave=sin(xz.y*18.+xz.x*3.+small*3.1-t*1.35);float off=sin(xz.x*6.-xz.y*11.+2.1*broad+t*.7);' +
+    'vec2 ripple=vec2((broad-.5)*.023+wave*.0035,(small-.5)*.014+off*.004);' +
+    'vec3 reflection=texture2D(tDiffuse,clamp(uv+ripple,.001,.999)).rgb;' +
+    'float grazing=pow(1.-abs(normalize(cameraPosition-world).y),3.6);' +
+    'float edge=min(min(surf.x,1.-surf.x),min(surf.y,1.-surf.y));float depth=smoothstep(.002,.12,edge);' +
+    'float caustic=pow(max(0.,wave*.53+off*.31+(broad-.5)*.23),7.);' +
+    'float glint=step(.84,broad)*smoothstep(.52,.68,small)*max(0.,off)*.14;' +
+    'float portal=exp(-abs((xz.x-.88)*.37))*(1.-smoothstep(-5.7,.75,xz.y));' +
+    'vec3 tint=mix(vec3(.039,.090,.071),vec3(.009,.120,.148),depth);' +
+    'tint=mix(tint,vec3(.006,.038,.087),twilight*.72);' +
+    'vec3 water=mix(tint,reflection*vec3(.16,.73,.79),.15+.62*grazing);' +
+    'water+=vec3(.028,.39,.47)*(caustic*.53+glint+portal*(.055+broad*.073));' +
+    'water+=vec3(.071,.138,.104)*(1.-depth)*smoothstep(.62,.86,small);' +
     'gl_FragColor=vec4(water,1.);' +
     '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
 };
@@ -52,8 +75,8 @@ export class Waterworks {
   private last=-1;
   private falls:T.ShaderMaterial[]=[];
   constructor(readonly group:T.Group) {}
-  pond(p:P,width:number,depth:number){
-    const mesh=new Reflector(new T.PlaneGeometry(width,depth),{
+  pond(p:P,width:number,depth:number,sections?:readonly WaterSpan[]){
+    const mesh=new Reflector(reflectSurface(p,width,depth,sections),{
       textureWidth:512,textureHeight:384,clipBias:.003,shader:waterShader
     });
     mesh.rotation.x=-Math.PI/2;mesh.position.set(...p);mesh.name='Living Water / planar reflective basin';
@@ -86,7 +109,7 @@ export class LilyBeds {
   private readonly blossoms:T.InstancedMesh;
   private readonly positions:Array<{x:number,y:number,z:number,a:number,s:number,phase:number}>=[];
   private readonly t=new T.Object3D();
-  constructor(group:T.Group,p:P,w:number,d:number) {
+  constructor(group:T.Group,p:P,w:number,d:number,sections?:readonly WaterSpan[]) {
     const shape=new T.Shape();shape.moveTo(0,0);
     for(let i=0;i<=11;i++){
       const a=.33+(TAU-.66)*i/11;shape.lineTo(Math.cos(a),Math.sin(a));
@@ -99,8 +122,9 @@ export class LilyBeds {
     const fl=new T.CylinderGeometry(.60,1,1,6);this.blossoms=new T.InstancedMesh(fl,lg,N);this.blossoms.count=9;
     for(let i=0;i<N;i++){
       const side=i%2?1:-1;
-      const x=p[0]+side*(w*.46-(R()**2)*1.56);
-      this.positions.push({x,y:p[1]+.015,z:p[2]+d*(R()-.5)*.89,a:R()*TAU,s:.07+R()*.11,phase:R()*TAU});
+      const z=p[2]+d*(R()-.5)*.927, span=sections?.find(row=>z>=row.z0&&z<=row.z1);
+      const x=span?(side===1?span.east:span.west)-side*(.13+R()**2*1.31):p[0]+side*(w*.46-(R()**2)*1.56);
+      this.positions.push({x,y:p[1]+.014,z,a:R()*TAU,s:.064+R()*.172,phase:R()*TAU});
       this.blades.setColorAt(i,new T.Color(['#8f9033','#96a033','#758447','#697c2a'][i%4]));
       if(i<9)this.blossoms.setColorAt(i,new T.Color(i%2?'#fcd48a':'#edd4e7'));
     }
