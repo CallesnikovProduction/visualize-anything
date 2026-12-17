@@ -1,10 +1,14 @@
 import type {P} from './fabrication';
+import type {BoxSpec} from '../../core/contracts';
+import {DAY_SUN_RAY} from './atmosphere';
+import {basinOptics,waveField,WATER_VERTEX,WATER_FRAGMENT} from './waterSurface';
+import type {WaterSpan} from './waterSurface';
+export type {WaterSpan} from './waterSurface';
 import * as T from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {random,TAU,Fabrication} from './fabrication';
+import {random,TAU} from './fabrication';
+import type {Fabrication} from './fabrication';
 
-/** Physical row boundaries supplied by the plaza layout; not a screen contour. */
-export interface WaterSpan { readonly z0:number; readonly z1:number; readonly west:number; readonly east:number }
 function reflectSurface(anchor:P,width:number,depth:number,sections?:readonly WaterSpan[]) {
   if(!sections?.length)return new T.PlaneGeometry(width,depth);
   const [X,,Z]=anchor, v:number[]=[], u:number[]=[], idx:number[]=[];
@@ -20,37 +24,16 @@ function reflectSurface(anchor:P,width:number,depth:number,sections?:readonly Wa
   return g;
 }
 
-const waterShader = {
-  name:'Arcane reflective basin',
+const waterShader={
+  name:'World-space depth and Fresnel for the basin',
   uniforms:{
-    color:{value:new T.Color(0x146060)},
+    color:{value:new T.Color(0x116664)},
     tDiffuse:{value:null},textureMatrix:{value:null},
-    clock:{value:0},twilight:{value:0}
+    waves:{value:null},basin:{value:null},basinBounds:{value:null},
+    sunDirection:{value:new T.Vector3(...DAY_SUN_RAY)},
+    clock:{value:0},twilight:{value:0},
   },
-  vertexShader:
-    'uniform mat4 textureMatrix; varying vec4 mirrorUv; varying vec3 world; varying vec2 surf;' +
-    'void main(){mirrorUv=textureMatrix*vec4(position,1.);world=(modelMatrix*vec4(position,1.)).xyz;surf=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:
-    'uniform sampler2D tDiffuse; uniform vec3 color; uniform float clock,twilight; varying vec4 mirrorUv; varying vec3 world; varying vec2 surf;' +
-    'float hash(vec2 p){return fract(sin(dot(p,vec2(49.7,137.17)))*15478.713);}' +
-    'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}' +
-    'void main(){vec2 xz=floor(world.xz*34.)/34.; vec2 uv=mirrorUv.xy/mirrorUv.w;' +
-    'float t=clock;float broad=noise(xz*vec2(.63,1.48)+vec2(-.19,.13)*t);float small=noise(xz*vec2(1.88,5.28)+vec2(.04,-.25)*t);' +
-    'float wave=sin(xz.y*18.+xz.x*3.+small*3.1-t*1.35);float off=sin(xz.x*6.-xz.y*11.+2.1*broad+t*.7);' +
-    'vec2 ripple=vec2((broad-.5)*.023+wave*.0035,(small-.5)*.014+off*.004);' +
-    'vec3 reflection=texture2D(tDiffuse,clamp(uv+ripple,.001,.999)).rgb;' +
-    'float grazing=pow(1.-abs(normalize(cameraPosition-world).y),3.6);' +
-    'float edge=min(min(surf.x,1.-surf.x),min(surf.y,1.-surf.y));float depth=smoothstep(.002,.12,edge);' +
-    'float caustic=pow(max(0.,wave*.53+off*.31+(broad-.5)*.23),7.);' +
-    'float glint=step(.84,broad)*smoothstep(.52,.68,small)*max(0.,off)*.14;' +
-    'float portal=exp(-abs((xz.x-.88)*.37))*(1.-smoothstep(-5.7,.75,xz.y));' +
-    'vec3 tint=mix(vec3(.039,.090,.071),vec3(.009,.120,.148),depth);' +
-    'tint=mix(tint,vec3(.006,.038,.087),twilight*.72);' +
-    'vec3 water=mix(tint,reflection*vec3(.16,.73,.79),.15+.62*grazing);' +
-    'water+=vec3(.028,.39,.47)*(caustic*.53+glint+portal*(.055+broad*.073)*(1.+.042*sin(t*1.21)));' +
-    'water+=vec3(.071,.138,.104)*(1.-depth)*smoothstep(.62,.86,small);' +
-    'gl_FragColor=vec4(water,1.);' +
-    '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
+  vertexShader:WATER_VERTEX, fragmentShader:WATER_FRAGMENT,
 };
 
 const fallsVertex='varying vec2 v; varying vec3 w; void main(){v=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -73,17 +56,32 @@ export class Waterworks {
   private pool?:Reflector;
   private clock=0;
   private last=-1;
+  private lastCamera=new T.Vector3(Infinity,0,0);
+  private lastVantage=new T.Quaternion();
+  private lastTwilight=-1;
+  private assets:T.Texture[]=[];
   private falls:T.ShaderMaterial[]=[];
   constructor(readonly group:T.Group) {}
-  pond(p:P,width:number,depth:number,sections?:readonly WaterSpan[]){
+  pond(p:P,width:number,depth:number,sections?:readonly WaterSpan[],floor:readonly BoxSpec[]=[]){
     const mesh=new Reflector(reflectSurface(p,width,depth,sections),{
       textureWidth:512,textureHeight:384,clipBias:.003,shader:waterShader
     });
-    mesh.rotation.x=-Math.PI/2;mesh.position.set(...p);mesh.name='Living Water / planar reflective basin';
+    const optical=basinOptics(p,width,depth,sections??[],floor), wave=waveField(), material=mesh.material as T.ShaderMaterial;
+    material.transparent=true;
+    material.depthWrite=false;
+    material.uniforms.basin.value=optical.map;
+    material.uniforms.basinBounds.value=optical.bounds;
+    material.uniforms.waves.value=wave;
+    this.assets.push(wave,optical.map);
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(...p);mesh.name='Living Water / single planar reflection';
+    mesh.renderOrder=2;
     const draw=mesh.onBeforeRender.bind(mesh);
     mesh.onBeforeRender=(r,s,c,g,m,group)=>{
-      if(this.clock-this.last<.085)return;
-      this.last=this.clock;
+      const tw=material.uniforms.twilight.value;
+      const jump=this.lastCamera.distanceToSquared(c.position)>1.44 ||
+        this.lastVantage.angleTo(c.quaternion)>.24 || Math.abs(tw-this.lastTwilight)>.25;
+      if(!jump && this.clock-this.last<.085)return;
+      this.last=this.clock;this.lastCamera.copy(c.position);this.lastVantage.copy(c.quaternion);this.lastTwilight=tw;
       draw(r,s,c,g,m,group);
     };
     this.pool=mesh;this.group.add(mesh);
@@ -101,7 +99,7 @@ export class Waterworks {
     if(m){m.uniforms.clock.value=time;m.uniforms.twilight.value=twilight}
     for(const k of this.falls){k.uniforms.clock.value=time;k.uniforms.twilight.value=twilight}
   }
-  dispose(){this.pool?.getRenderTarget().dispose()}
+  dispose(){this.pool?.getRenderTarget().dispose();this.assets.forEach(t=>t.dispose())}
 }
 
 export class LilyBeds {
@@ -116,16 +114,17 @@ export class LilyBeds {
     }
     shape.closePath();
     const g=new T.ShapeGeometry(shape,10);g.rotateX(-Math.PI/2);
-    const R=random(8339),N=54;
+    const R=random(8339),N=66;
     const lg=new T.MeshStandardMaterial({roughness:.55,side:T.DoubleSide});
     this.blades=new T.InstancedMesh(g,lg,N);
     const fl=new T.CylinderGeometry(.60,1,1,6);this.blossoms=new T.InstancedMesh(fl,lg,N);this.blossoms.count=9;
     for(let i=0;i<N;i++){
-      const side=i%2?1:-1;
-      const z=p[2]+d*(R()-.5)*.927, span=sections?.find(row=>z>=row.z0&&z<=row.z1);
+      const side=(i%6>1&&i%6!==5)?-1:1;
+      const patch=[.43,-.07,-.29,.21,-.17,.08][Math.floor(i/11)%6];
+      const z=p[2]+d*T.MathUtils.clamp(patch+(R()-.5)*.183,-.467,.488), span=sections?.find(row=>z>=row.z0&&z<=row.z1);
       const x=span?(side===1?span.east:span.west)-side*(.13+R()**2*1.31):p[0]+side*(w*.46-(R()**2)*1.56);
       this.positions.push({x,y:p[1]+.014,z,a:R()*TAU,s:.064+R()*.172,phase:R()*TAU});
-      this.blades.setColorAt(i,new T.Color(['#8f9033','#96a033','#758447','#697c2a'][i%4]));
+      this.blades.setColorAt(i,new T.Color(['#829747','#a1a444','#50804c','#526735'][i%4]));
       if(i<9)this.blossoms.setColorAt(i,new T.Color(i%2?'#fcd48a':'#edd4e7'));
     }
     this.blades.name='Lily leaves';this.blossoms.name='Lily blooms';group.add(this.blades,this.blossoms);

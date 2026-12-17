@@ -4,9 +4,12 @@ import {Fabrication,random,TAU} from './fabrication';
 import type {P} from './fabrication';
 import {livingLight} from './livingLight';
 
+/** Direction to the light, shared by the directional light, sky disk and water. */
+export const DAY_SUN_RAY = [.734,.495,-.464] as const;
 const skyFrag = String.raw`
 varying vec3 direction;
 uniform float dusk;
+uniform vec3 sunDirection;
 float grain(vec2 p){return fract(cos(dot(p,vec2(19.3,87.3)))*18852.87);}
 float form(vec2 p){
   vec2 a=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -16,8 +19,10 @@ void main() {
   vec3 ray=normalize(direction);
   float horizon=smoothstep(-.21,.74,ray.y);
   float bottom=smoothstep(-.62,.04,ray.y);
-  vec3 D=mix(vec3(.40,.68,.80),vec3(.082,.351,.655),horizon);
-  D=mix(vec3(.60,.77,.91),D,bottom);
+  vec3 D=mix(vec3(.249,.489,.603),vec3(.065,.236,.409),horizon);
+  float side=smoothstep(-.25,.80,ray.x);
+  D=mix(D*.73,D*1.12,side);
+  D=mix(vec3(.28,.50,.60),D,bottom);
   vec3 N=mix(vec3(.22,.177,.36),vec3(.014,.028,.095),horizon);
   N=mix(vec3(.203,.215,.379),N,bottom);
   vec2 uv=floor(ray.xz*210.)/210.;
@@ -25,15 +30,15 @@ void main() {
   float q=form(face*1.43)+form(face*3.2)*.39+form(face*8.91)*.188;
   float rim=smoothstep(.45,.6,q)-smoothstep(.68,.79,q);
   float alpha=smoothstep(.62,.95,q)*smoothstep(-.19,.02,ray.y);
-  vec3 cloud=mix(vec3(.55,.65,.82),vec3(1.,.81,.65),smoothstep(.02,.28,ray.y)*.89);
+  vec3 cloud=mix(vec3(.302,.482,.587),vec3(.92,.758,.582),side*(.30+.60*smoothstep(.03,.39,ray.y)));
   D=mix(D,cloud,alpha*(.76+.23*rim));
   N=mix(N,vec3(.204,.155,.325),alpha*.73);
   float stars=step(.9984,grain(floor(vec2(atan(ray.x,-ray.z)*849.,ray.y*670.))))*smoothstep(.12,.28,ray.y)*.42;
   N+=vec3(stars*.56,stars*.7,stars*.97);
-  vec3 beam=normalize(vec3(.83,.64,-.408));
+  vec3 beam=normalize(sunDirection);
   float halo=pow(max(0.,dot(beam,ray)),17.)*.55;
   float sun=smoothstep(.9986,.99956,dot(beam,ray));
-  D+=vec3(.66,.31,.10)*(halo+1.18*sun);
+  D+=vec3(.78,.41,.141)*(halo+1.23*sun);
   gl_FragColor=vec4(mix(D,N,dusk),1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -42,7 +47,7 @@ void main() {
 export class Atmosphere {
   private readonly starMat=new T.PointsMaterial({color:0xcceffa,size:.043,transparent:true,opacity:.3,depthWrite:false,blending:T.AdditiveBlending});
   private readonly skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:true,
-    uniforms:{dusk:{value:0}},
+    uniforms:{dusk:{value:0},sunDirection:{value:new T.Vector3(...DAY_SUN_RAY)}},
     vertexShader:'varying vec3 direction; void main(){direction=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}',fragmentShader:skyFrag});
   private readonly sky = new T.Mesh(new T.SphereGeometry(200,36,18),this.skyMat);
   private readonly layers:T.Points;
@@ -56,10 +61,13 @@ export class Atmosphere {
   constructor(private readonly scene:T.Scene, private readonly group:T.Group) {
     const R=random(73441);
     this.sky.frustumCulled=false;this.sky.renderOrder=100;this.sky.name='Distant Sky / cloud field';
-    this.sun.position.set(14.4,19,3.4);this.sun.castShadow=true;this.sun.target.position.set(0,0,-5.5);
-    this.sun.shadow.mapSize.set(1024,1024);
-    Object.assign(this.sun.shadow.camera,{left:-18,right:18,top:22,bottom:-23,near:.1,far:65});
-    this.sun.shadow.normalBias=.045;this.sun.shadow.bias=-.00012;
+    this.sun.target.position.set(-5.7,0,-2.35);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(new T.Vector3(...DAY_SUN_RAY),33);
+    this.sun.castShadow=true;
+    this.sun.shadow.mapSize.set(1536,1536);
+    Object.assign(this.sun.shadow.camera,{left:-21,right:21,top:23,bottom:-22,near:.1,far:69});
+    this.sun.shadow.camera.updateProjectionMatrix();
+    this.sun.shadow.normalBias=.029;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=1.7;
     // Architecture and main terrain are static. Vines and motes are non-casters,
     // so there is no reason to repaint the same orthographic map every frame.
     this.sun.shadow.autoUpdate=false;this.sun.shadow.needsUpdate=true;
@@ -81,13 +89,13 @@ export class Atmosphere {
   setMode(mode:AtmosphereMode){this.target=mode==='daylight'?0:1}
   update(dt:number,elapsed:number){
     this.value+=(this.target-this.value)*(1-Math.exp(-dt*2.42));
-    const t=this.value, sunColor=new T.Color(0xffedcb).lerp(new T.Color(0x8caafd),t);
+    const t=this.value, sunColor=new T.Color(0xffe1a6).lerp(new T.Color(0x879eda),t);
     this.skyMat.uniforms.dusk.value=t;
-    this.sun.color.copy(sunColor);this.sun.intensity=2.29-1.79*t;
-    this.hemi.color.setHex(0xaedfff).lerp(new T.Color(0x686ba1),t);
-    this.hemi.groundColor.setHex(0x66786e).lerp(new T.Color(0x443557),t);
-    this.hemi.intensity=1.16-.26*t;
-    this.fog.color.setHex(0x7db8cb).lerp(new T.Color(0x383d74),t);
+    this.sun.color.copy(sunColor);this.sun.intensity=2.89-2.23*t;
+    this.hemi.color.setHex(0x8ecbdd).lerp(new T.Color(0x6879ab),t);
+    this.hemi.groundColor.setHex(0x45746c).lerp(new T.Color(0x455983),t);
+    this.hemi.intensity=.965-.11*t;
+    this.fog.color.setHex(0x72b7bb).lerp(new T.Color(0x425077),t);
     this.fog.density=.0235+.005*t;
     for(const lamp of this.lamps){
       const accent=lamp.day+(lamp.twilight-lamp.day)*t;
