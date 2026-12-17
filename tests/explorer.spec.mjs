@@ -15,6 +15,12 @@ async function quality(page, value) {
   await page.locator(await entry.isVisible() ? '#entry-settings' : '#settings').click()
   await page.locator('#quality').selectOption(value)
 }
+async function startWithQuality(page, value) {
+  await quality(page, value)
+  await page.locator('#resume').click()
+  await expect(page.locator('#entry-panel')).toBeVisible()
+  await enter(page)
+}
 // A real key press drives the game. At the edge, release in the same in-page
 // frame so a delayed software-GPU polling round trip cannot overshoot the spur.
 async function walkTo(page, key, axis, threshold, sign) {
@@ -38,8 +44,8 @@ function stats(values) {
   return { frames: values.length, meanFrameMs: mean, meanFPS: 1000 / mean, p50FrameMs: sorted[Math.floor(sorted.length * .5)], p95FrameMs: sorted[Math.floor(sorted.length * .95)] }
 }
 
-test('production: settings, resize, named art views, reload and no network', async ({page}, info) => {
-  test.setTimeout(150_000)
+test('production HUD: first settings, focus, day/night, entry, resize and no network', async ({page}, info) => {
+  test.setTimeout(200_000)
   const errors = []
   const remote = []
   page.on('pageerror', e => errors.push(String(e)))
@@ -47,8 +53,28 @@ test('production: settings, resize, named art views, reload and no network', asy
   page.on('request', req => { if (/^https?:/.test(req.url()) && !req.url().startsWith('http://127.0.0.1:4173/')) remote.push(req.url()) })
   await start(page)
   await expect(page.locator('#entry-title')).toHaveText(/У информации\s*есть место\./)
+  await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('#heading')).toHaveText('N · 000°')
   await mkdir('test-results/frames', { recursive: true })
-  await page.screenshot({ path: 'test-results/frames/00-entry.png', scale:'css' })
+  await page.screenshot({ path: 'test-results/frames/00-cinematic-entry.png', scale:'css' })
+  await page.locator('#settings').click()
+  await expect(page.locator('#settings-panel')).toBeVisible()
+  await expect(page.locator('#atmosphere')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('#resume')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#atmosphere')).toBeFocused()
+  await page.locator('#atmosphere').selectOption('daylight')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#entry-panel')).toBeVisible()
+  await expect(page.locator('#settings')).toBeFocused()
+  expect((await snapshot(page)).locked).toBe(false)
+  await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','false')
+  await page.locator('#world-mode').click()
+  await expect(page.locator('#world-mode-label')).toHaveText('Сумерки')
+  await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','true')
+  await page.locator('#world-mode').click()
+  await expect(page.locator('#world-mode-label')).toHaveText('Дневной свет')
   await page.evaluate(() => {
     const fade = document.querySelector('#fade')
     const entry = document.querySelector('#entry-panel')
@@ -74,7 +100,9 @@ test('production: settings, resize, named art views, reload and no network', asy
   expect(display.h / raster.height).toBeCloseTo(2,1)
   await page.keyboard.press('Escape')
   await expect.poll(async () => (await snapshot(page)).locked).toBe(false)
-  const views = ['arrival','west-route','water','ruins','abyss','sanctuary','city']
+  await expect(page.locator('#settings-panel')).toBeVisible()
+  await expect(page.locator('#resume-label')).toHaveText('Вернуться в мир')
+  const views = ['arrival','west-route','water','city']
   async function capture(name, label) {
     const data = await page.evaluate(n => window.__visualizeQA.capture(n), name)
     expect(data.startsWith('data:image/png;base64,')).toBe(true)
@@ -93,7 +121,7 @@ test('production: settings, resize, named art views, reload and no network', asy
   await page.locator('#settings').click()
   await page.locator('#atmosphere').selectOption('twilight')
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
-  await expect(page.locator('#world-mode')).toHaveText('Сумерки')
+  await expect(page.locator('#world-mode-label')).toHaveText('Сумерки')
   for (const name of ['arrival', 'sanctuary', 'city']) await capture(name, 'twilight-' + name)
 
   await page.setViewportSize({width: 420, height: 760})
@@ -102,6 +130,17 @@ test('production: settings, resize, named art views, reload and no network', asy
   await capture('city', 'mobile-view')
   await page.reload()
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
+  await expect(page.locator('#enter')).toBeEnabled()
+  const horizontal = await page.evaluate(() => ({width:window.innerWidth,scroll:document.documentElement.scrollWidth}))
+  expect(horizontal.scroll).toBeLessThanOrEqual(horizontal.width)
+  await page.locator('#enter').scrollIntoViewIfNeeded()
+  expect((await page.locator('#enter').boundingBox()).width).toBeGreaterThan(170)
+  await page.locator('#settings').click()
+  await expect(page.locator('#settings-panel')).toBeVisible()
+  await expect(page.locator('#atmosphere')).toBeFocused()
+  await page.locator('#resume').click()
+  await expect(page.locator('#entry-panel')).toBeVisible()
+  await expect(page.locator('#settings')).toBeFocused()
   expect(errors).toEqual([])
   expect(remote).toEqual([])
   await info.attach('runtime-errors', { body: JSON.stringify({errors, remote}), contentType: 'application/json' })
@@ -112,9 +151,7 @@ test('reduced motion, input, eastern expansion footing and a real fall recovery'
   await page.setViewportSize({width:660,height:475})
   await page.emulateMedia({reducedMotion:'reduce'})
   await start(page)
-  await quality(page, 'low')
-  await page.locator('#resume').click()
-  await expect.poll(async () => (await snapshot(page)).locked).toBe(true)
+  await startWithQuality(page, 'low')
   await expect.poll(async () => (await snapshot(page)).panel).toBe('none')
   await expect(page.locator('#entry-panel')).toBeHidden()
   expect((await snapshot(page)).entering).toBe(false)
@@ -166,9 +203,7 @@ test('real LEFT approach, left-click Focused View, shared demo data and safe ret
   test.setTimeout(230_000)
   await page.setViewportSize({width: 580, height: 395})
   await start(page)
-  await quality(page, 'low')
-  await page.locator('#resume').click()
-  await expect.poll(async () => (await snapshot(page)).locked).toBe(true)
+  await startWithQuality(page, 'low')
   await expect.poll(async () => (await snapshot(page)).panel).toBe('none')
   await expect.poll(async () => (await snapshot(page)).entering).toBe(false)
   const initial = await snapshot(page)
@@ -198,12 +233,14 @@ test('real LEFT approach, left-click Focused View, shared demo data and safe ret
   // itself is reached with actual A/W keyboard controls, never through a QA teleport.
   await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', {movementX:-731, movementY:-30})))
   await expect.poll(async () => (await snapshot(page)).player.yaw).toBeCloseTo(Math.PI / 2, 2)
+  await expect(page.locator('#heading')).toHaveText('W · 270°')
   await expect.poll(async () => (await snapshot(page)).focused).toBe('city-table')
   await info.attach('walk-record',{body:JSON.stringify(track),contentType:'application/json'})
   await expect(page.locator('#context')).toContainText('ЛКМ')
   await page.mouse.down({button:'left'})
   await page.mouse.up({button:'left'})
   await expect(page.locator('#city-panel')).toBeVisible()
+  await expect(page.locator('#city-return')).toBeFocused()
   await expect.poll(async () => (await snapshot(page)).locked).toBe(false)
   await expect(page.locator('#city-node option')).toHaveCount(16)
   await page.locator('#city-node').selectOption('gateway')

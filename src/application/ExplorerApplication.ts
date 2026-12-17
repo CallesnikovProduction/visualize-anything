@@ -8,23 +8,12 @@ import { worldRegionLookup } from '../world/region'
 import { ExplorerHud } from '../interface/ExplorerHud'
 import { Recovery } from './Recovery'
 import { EntryTransition } from './EntryTransition'
+import { ExplorerPreferenceStore } from './ExplorerPreferences'
 import { cityInformationAnchor, SpatialInteraction } from '../interaction/SpatialInteraction'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
 import { DEMO_BUILDINGS, DEMO_LINKS } from '../visualization/city/cityModel'
 
 const noInput: PlayerInput = { forward: false, backward: false, left: false, right: false, jump: false, crouch: false }
-const preferenceKey = 'visualize-anything.preferences.1'
-
-function loadPreferences() {
-  let atmosphere: AtmosphereMode = 'daylight'
-  let quality: RenderQuality = 'balanced'
-  try {
-    const p = JSON.parse(localStorage.getItem(preferenceKey) ?? '{}')
-    if (p.atmosphere === 'twilight') atmosphere = p.atmosphere
-    if (p.quality === 'low' || p.quality === 'high') quality = p.quality
-  } catch { /* storage not available in this browsing context */ }
-  return { atmosphere, quality }
-}
 
 /** Composition root and frame loop. Art, input, physics, and DOM UI have separate lifecycles. */
 export class ExplorerApplication {
@@ -36,7 +25,8 @@ export class ExplorerApplication {
   readonly #input: DesktopInput
   readonly #recovery = new Recovery()
   readonly #entryTransition = new EntryTransition()
-  readonly #preferences = loadPreferences()
+  readonly #preferenceStore = new ExplorerPreferenceStore(() => window.localStorage)
+  readonly #preferences = this.#preferenceStore.load()
   readonly #interaction: SpatialInteraction
   readonly #regionAt: ReturnType<typeof worldRegionLookup>
   #view: Viewpoint | undefined
@@ -63,16 +53,21 @@ export class ExplorerApplication {
       this.#hud.viewport,
       (dx, dy) => { if (!this.#recovery.active && !this.#entryTransition.active && !this.#view) this.#player.look(dx, dy) },
       locked => {
+        this.#hud.pointerLock(locked)
         if (locked) {
           const animateEntry = !this.#played && !matchMedia('(prefers-reduced-motion: reduce)').matches
           this.#played = true
+          this.#hud.worldEntered()
           this.#view = undefined
           this.#qaHold = false
           this.#hud.error('')
           if (animateEntry) {
             this.#hud.entering(true)
             this.#entryTransition.start()
-          } else this.#hud.show('none')
+          } else {
+            this.#hud.show('none')
+            this.#hud.focusWorld()
+          }
         } else {
           this.#entryTransition.cancel()
           this.#hud.entering(false)
@@ -83,28 +78,29 @@ export class ExplorerApplication {
       () => this.inspect(),
     )
     this.#hud.connect({
-      capture: () => this.capture(),
-      settings: () => this.showSettings(),
+      enter: () => this.capture(),
+      resume: () => this.resumeSettings(),
+      returnToCity: () => this.capture(),
+      settings: trigger => this.showSettings(trigger),
+      toggleAtmosphere: () => this.setAtmosphere(this.#preferences.atmosphere === 'twilight' ? 'daylight' : 'twilight'),
       onAtmosphere: mode => this.setAtmosphere(mode),
       onQuality: quality => this.setQuality(quality),
     })
     this.#hud.viewport.addEventListener('pointerlockerror', () => {
-      this.#hud.show(this.#played ? 'settings' : 'entry')
+      if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
       this.#hud.error('Курсор не захвачен. Попробуй ещё раз в браузере с мышью и клавиатурой.')
     }, { signal: this.#abort.signal })
     window.addEventListener('keydown', e => {
-      if (e.key !== 'Escape' || !this.#played || this.#recovery.active) return
-      if (this.#hud.panel === 'city') {
-        this.#hud.show('none')
-        this.capture()
-      } else if (this.#hud.panel !== 'settings') this.showSettings()
-      else if (performance.now() - this.#lastUnlock > 180) {
-        this.#hud.show('none')
-        this.capture()
-      }
+      if (e.key !== 'Escape' || e.repeat || this.#recovery.active) return
+      if (this.#hud.panel === 'city') this.capture()
+      else if (this.#hud.panel === 'settings') {
+        if (!this.#played || performance.now() - this.#lastUnlock > 180) this.resumeSettings()
+      } else if (this.#played || this.#hud.panel === 'entry') this.showSettings()
     }, { signal: this.#abort.signal })
     this.setAtmosphere(this.#preferences.atmosphere)
     this.setQuality(this.#preferences.quality)
+    // Initial mood is already set when the first frame becomes visible.
+    this.#world.update(9, 0)
     this.#frame = requestAnimationFrame(this.step)
   }
 
@@ -112,8 +108,9 @@ export class ExplorerApplication {
     if (!this.#ready || this.#entryTransition.active) return
     this.#hud.error('')
     void this.#input.capture().catch(() => {
-      this.#hud.show(this.#played ? 'settings' : 'entry')
-      this.#hud.error('Курсор не захвачен. Нажми «Вернуться в мир», чтобы продолжить.')
+      if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
+      const action = this.#hud.panel === 'city' ? '«Вернуться к столу»' : this.#played ? '«Вернуться в мир»' : '«Войти в мир»'
+      this.#hud.error('Курсор не захвачен. Повтори действие ' + action + ' в браузере с мышью.')
     })
   }
 
@@ -131,13 +128,16 @@ export class ExplorerApplication {
     this.persist()
   }
 
-  persist(): void {
-    try { localStorage.setItem(preferenceKey, JSON.stringify(this.#preferences)) } catch { /* optional local preferences */ }
+  persist(): void { this.#preferenceStore.save(this.#preferences) }
+
+  showSettings(trigger?: HTMLElement): void {
+    this.#input.release()
+    this.#hud.settings(trigger)
   }
 
-  showSettings(): void {
-    this.#input.release()
-    this.#hud.show('settings')
+  private resumeSettings(): void {
+    if (this.#played) this.capture()
+    else this.#hud.backToEntry()
   }
 
   inspect(): void {
@@ -156,18 +156,18 @@ export class ExplorerApplication {
     }
   }
 
-  qaView(name: string): boolean {
+  qaView(name: string, keepPanels = false): boolean {
     this.#qaHold = false
     if (name === 'player') { this.#view = undefined; return true }
     const candidate = this.layout.points[name]
     if (!candidate || this.#input.active()) return false
     this.#view = candidate
-    this.#hud.show('none')
+    if (!keepPanels) this.#hud.show('none')
     return true
   }
 
-  qaCapture(name: string, fixedTime?: number): string {
-    if (!this.qaView(name) || !this.#view) return ''
+  qaCapture(name: string, fixedTime?: number, keepPanels = false): string {
+    if (!this.qaView(name, keepPanels) || !this.#view) return ''
     this.#qaHold = true
     this.#renderer.resize()
     // Fixed seconds are optional and QA-only; the same simulation drives a live frame.
@@ -206,6 +206,7 @@ export class ExplorerApplication {
       this.#entryTransition.advance(dt, () => this.#hud.show('none'))
       if (!this.#entryTransition.active) {
         this.#hud.entering(false)
+        this.#hud.focusWorld()
         this.#input.clear()
       }
     } else if (this.#recovery.active) {
