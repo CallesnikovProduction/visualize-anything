@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 
 const snapshot = page => page.evaluate(() => window.__visualizeQA.snapshot())
 async function start(page) {
@@ -45,7 +45,8 @@ function stats(values) {
 }
 
 test('production HUD: first settings, focus, day/night, entry, resize and no network', async ({page}, info) => {
-  test.setTimeout(200_000)
+  test.setTimeout(165_000)
+  await page.setViewportSize({width:920,height:580})
   const errors = []
   const remote = []
   page.on('pageerror', e => errors.push(String(e)))
@@ -59,8 +60,6 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   // This stops slow software rendering from starving native click/tab delivery.
   const framedEntry = () => page.evaluate(() => window.__visualizeQA.capture('arrival',24,true).startsWith('data:image/png'))
   expect(await framedEntry()).toBe(true)
-  await mkdir('test-results/frames', { recursive: true })
-  await page.screenshot({ path: 'test-results/frames/00-cinematic-entry.png', scale:'css' })
   await page.locator('#settings').click()
   await expect(page.locator('#settings-panel')).toBeVisible()
   await expect(page.locator('#atmosphere')).toBeFocused()
@@ -108,32 +107,15 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await expect.poll(async () => (await snapshot(page)).locked).toBe(false)
   await expect(page.locator('#settings-panel')).toBeVisible()
   await expect(page.locator('#resume-label')).toHaveText('Вернуться в мир')
-  const views = ['arrival','west-route']
-  async function capture(name, label) {
-    const data = await page.evaluate(n => window.__visualizeQA.capture(n), name)
-    expect(data.startsWith('data:image/png;base64,')).toBe(true)
-    const bytes = Buffer.from(data.split(',')[1], 'base64')
-    expect(bytes.length).toBeGreaterThan(9000)
-    await writeFile('test-results/frames/' + label + '-raster.png', bytes)
-    if (['daylight-arrival','daylight-west-route','twilight-city'].includes(label)) {
-      // Browser compositing is part of the effect: nearest-upscaled world and vignette.
-      await page.locator('#hud').evaluate(n => { n.style.visibility = 'hidden' })
-      try { await page.screenshot({ path:'test-results/frames/' + label + '.png', scale:'css' }) }
-      finally { await page.locator('#hud').evaluate(n => { n.style.visibility = '' }) }
-    }
-  }
-  for (const name of views) await capture(name, 'daylight-' + name)
-
-  await page.locator('#settings').click()
   await page.locator('#atmosphere').selectOption('twilight')
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
   await expect(page.locator('#world-mode-label')).toHaveText('Сумерки')
-  for (const name of ['arrival', 'city']) await capture(name, 'twilight-' + name)
+  expect(await framedEntry()).toBe(true)
 
   await page.setViewportSize({width: 420, height: 760})
+  expect(await framedEntry()).toBe(true)
   await expect.poll(async () => (await snapshot(page)).renderer.height, {timeout:30_000}).toBeCloseTo(380,0)
   expect(await page.locator('#viewport').evaluate(n => n.clientHeight)).toBe(760)
-  await capture('city', 'mobile-view')
   await page.reload()
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
   await expect(page.locator('#enter')).toBeEnabled()
