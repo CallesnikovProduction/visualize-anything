@@ -36,20 +36,34 @@ const waterShader={
   vertexShader:WATER_VERTEX, fragmentShader:WATER_FRAGMENT,
 };
 
-const fallsVertex='varying vec2 v; varying vec3 w; void main(){v=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const fallsVertex=String.raw`
+varying vec2 v;
+#include <fog_pars_vertex>
+void main(){
+  v=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+}`;
 const fallsFragment=String.raw`
-uniform float clock; uniform float twilight; uniform float gain; varying vec2 v; varying vec3 w;
+uniform float clock; uniform float twilight; uniform float gain; varying vec2 v;
+#include <fog_pars_fragment>
 float rand2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
-  vec2 i=floor(vec2(v.x*26.,v.y*70.+clock*17.));
-  float edge=smoothstep(.009,.18,v.x)*smoothstep(.009,.19,1.-v.x);
-  float thin=rand2(vec2(i.x,floor(i.y/7.0)));
-  float glint=pow(max(0.,sin(i.x*1.81+i.y*.080)),7.);
-  float falloff=.2+.8*smoothstep(0.,.26,v.y);
-  vec3 c=mix(vec3(.027,.29,.45),vec3(.43,.89,1.),thin*.37+glint*.55);
-  gl_FragColor=vec4(c*(.7+.30*twilight)*gain,edge*falloff*(.31+.51*step(.18,thin))*min(1.,gain));
+  float run=floor(v.x*24.);
+  float channel=rand2(vec2(run,1.3));
+  float speed=13.+channel*8.;
+  float stream=floor(v.y*76.+clock*speed);
+  float breaks=rand2(vec2(run,floor(stream/9.)));
+  float streak=pow(max(0.,sin(run*1.83+stream*.102+channel*6.1)),5.);
+  float lip=smoothstep(.025,.22,v.x)*smoothstep(.021,.20,1.-v.x);
+  float spray=mix(.12,1.,smoothstep(.04,.30,v.y));
+  float core=smoothstep(.28,.67,channel)*(.68+.32*breaks);
+  vec3 pigment=mix(vec3(.045,.36,.58),vec3(.68,.97,1.23),.56*core+.39*streak);
+  float coverage=lip*spray*(.34+.51*core+.12*streak)*min(1.,gain);
+  gl_FragColor=vec4(pigment*(.94+.06*twilight)*gain,coverage);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  #include <fog_fragment>
 }`;
 
 export class Waterworks {
@@ -88,7 +102,8 @@ export class Waterworks {
   }
   fall(p:P,width:number,height:number,yaw=0,power=1){
     const mat=new T.ShaderMaterial({vertexShader:fallsVertex,fragmentShader:fallsFragment,
-      transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{clock:{value:0},twilight:{value:0},gain:{value:power}}});
+      transparent:true,depthWrite:false,side:T.DoubleSide,fog:true,
+      uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{clock:{value:0},twilight:{value:0},gain:{value:power}}])});
     this.falls.push(mat);
     const m=new T.Mesh(new T.PlaneGeometry(width,height),mat);
     m.position.set(p[0],p[1]-height*.5,p[2]);m.rotation.y=yaw;m.name='Waterfall';this.group.add(m);

@@ -70,7 +70,12 @@ function crossingCanopy(f:Fabrication) {
     for(let k=0;k<n;k++){
       const a=R()*TAU,r=Math.sqrt(R())*(i<3?1.9:1.24),s=.25+.30*R();
       const q:P=[p[0]+Math.cos(a)*r+.86*R(),p[1]+.25+R()*.87,p[2]+Math.sin(a)*r];
-      f.add(f.foliage,f.leaf,q,[s*(i<3?2.60:1.67),s*.53,s*1.31],leaves[(i*2+k+R()*5|0)%leaves.length],R()*.7,0,0,true);
+      const shade=leaves[(i*2+k+R()*5|0)%leaves.length],angle=R()*.7;
+      // Natural gaps at the tapered crown admit actual sunlight to the paving.
+      // Keep small leaves on the lit tips without painting a light over the scene.
+      if(i>=3&&k%6===1)continue;
+      const tip=i>=2&&k%5===2;
+      f.add(f.foliage,f.leaf,q,[s*(i<3?2.60:1.56),s*.53,s*1.31],tip?'#778548':shade,angle,0,0,true);
       if(k%4===0&&i<4)vine(f,[q[0],q[1]-.19,q[2]],.67+R()*1.15,987+i*31+k);
     }
   }
