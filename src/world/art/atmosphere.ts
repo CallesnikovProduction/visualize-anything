@@ -12,30 +12,27 @@ varying vec3 direction;
 uniform float dusk;
 uniform vec3 sunDirection;
 ${CINEMATIC_NIGHT}
-float grain(vec2 p){return fract(cos(dot(p,vec2(19.3,87.3)))*18852.87);}
-float form(vec2 p){
-  vec2 a=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-  return mix(mix(grain(a),grain(a+vec2(1.,0.)),f.x),mix(grain(a+vec2(0.,1.)),grain(a+1.),f.x),f.y);
-}
 vec3 daylightSky(vec3 ray) {
-  float horizon=smoothstep(-.21,.74,ray.y);
-  float bottom=smoothstep(-.62,.04,ray.y);
-  vec3 D=mix(vec3(.249,.489,.603),vec3(.065,.236,.409),horizon);
-  float side=smoothstep(-.25,.80,ray.x);
-  D=mix(D*.73,D*1.12,side);
-  D=mix(vec3(.28,.50,.60),D,bottom);
-  vec2 uv=floor(ray.xz*210.)/210.;
-  vec2 face=uv*(4.8/(.36+max(-.12,ray.y)));
-  float q=form(face*1.43)+form(face*3.2)*.39+form(face*8.91)*.188;
-  float rim=smoothstep(.45,.6,q)-smoothstep(.68,.79,q);
-  float alpha=smoothstep(.62,.95,q)*smoothstep(-.19,.02,ray.y);
-  vec3 cloud=mix(vec3(.302,.482,.587),vec3(.92,.758,.582),side*(.30+.60*smoothstep(.03,.39,ray.y)));
-  D=mix(D,cloud,alpha*(.76+.23*rim));
+  float zenith=smoothstep(-.12,.60,ray.y), lower=smoothstep(-.53,.03,ray.y);
+  vec3 pigment=mix(vec3(.31,.55,.76),vec3(.068,.255,.58),zenith);
+  pigment=mix(vec3(.36,.56,.71),pigment,lower);
+  vec2 angular=vec2(atan(ray.x,-ray.z)*.159154943,ray.y);
+  vec2 pixel=floor(angular*vec2(1550.,534.))/vec2(1550.,534.);
+  vec3 lo=texture2D(cloudField,pixel*vec2(4.,1.53)+vec2(.29+skyTime*.00023,.08)).rgb;
+  vec3 hi=texture2D(cloudField,pixel*vec2(9.,3.16)+vec2(.61+skyTime*.00031,.65)).rgb;
+  float belt=.13+.09*sin(pixel.x*18.4+1.3)+.055*sin(pixel.x*41.8);
+  float bank=exp2(-9.3*abs(pixel.y-belt));
+  float thickness=.72*lo.r+.18*hi.r+.10*hi.g+.14*(bank-.38);
+  float feather=smoothstep(.423,.599,thickness)*smoothstep(-.13,.012,ray.y);
+  float illuminated=smoothstep(.19,.74,.42*lo.g+.21*hi.g+.38*smoothstep(-.35,.68,ray.x));
+  vec3 cloud=mix(vec3(.43,.58,.75),vec3(1.08,.89,.71),illuminated);
+  pigment=mix(pigment,cloud,feather*.96);
   vec3 beam=normalize(sunDirection);
-  float halo=pow(max(0.,dot(beam,ray)),17.)*.55;
-  float sun=smoothstep(.9986,.99956,dot(beam,ray));
-  D+=vec3(.78,.41,.141)*(halo+1.23*sun);
-  return D;
+  float disk=dot(beam,ray);
+  float halo=pow(max(0.,disk),16.)*.43;
+  float sun=smoothstep(.9986,.99956,disk);
+  pigment+=vec3(.77,.45,.23)*(halo+1.23*sun);
+  return pigment;
 }
 void main() {
   vec3 ray=normalize(direction), radiance;
@@ -48,6 +45,9 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+const daySun=new T.Color(0xffe5b1),nightSun=new T.Color(0x90afe6);
+const nightHemisphere=new T.Color(0x657cb0),nightGround=new T.Color(0x3a4a74),nightHaze=new T.Color(0x465881);
 
 export class Atmosphere {
   private readonly starMat=new T.PointsMaterial({color:0xcceffa,size:.043,transparent:true,opacity:.3,depthWrite:false,blending:T.AdditiveBlending});
@@ -86,7 +86,11 @@ export class Atmosphere {
     this.layers.name='Drifting air motes';this.layers.frustumCulled=false;
     this.group.add(this.layers);
   }
-  localLight(p:P,color:number,day:number,evening:number,range:number) {
+  localLight(p:P,color:number,day:number,evening:number,range:number,fixture:'open'|'close-stone'='open') {
+    // A lantern with masonry close behind remains luminous, but its spill has
+    // less range and energy; the foreground does not need a global exposure fix.
+    const enclosed=fixture==='close-stone';
+    if(enclosed){day*=.48;evening*=.66;range*=.77}
     const light=new T.PointLight(color,day,range,2);light.position.set(...p);
     const c=light.color, warmth = T.MathUtils.smoothstep(c.r-c.b,.12,.56);
     const phase= p[0]*.613+p[2]*.391;
@@ -95,14 +99,14 @@ export class Atmosphere {
   setMode(mode:AtmosphereMode){this.target=mode==='daylight'?0:1}
   update(dt:number,elapsed:number){
     this.value+=(this.target-this.value)*(1-Math.exp(-dt*2.42));
-    const t=this.value, sunColor=new T.Color(0xffe1a6).lerp(new T.Color(0x90afe6),t);
+    const t=this.value;
     this.skyMat.uniforms.dusk.value=t;this.skyMat.uniforms.skyTime.value=elapsed;
-    this.sun.color.copy(sunColor);this.sun.intensity=2.89-2.16*t;
-    this.hemi.color.setHex(0x8ecbdd).lerp(new T.Color(0x657cb0),t);
-    this.hemi.groundColor.setHex(0x45746c).lerp(new T.Color(0x3a4a74),t);
-    this.hemi.intensity=.965-.155*t;
-    this.fog.color.setHex(0x72b7bb).lerp(new T.Color(0x465881),t);
-    this.fog.density=.0235+.004*t;
+    this.sun.color.copy(daySun).lerp(nightSun,t);this.sun.intensity=2.79-2.06*t;
+    this.hemi.color.setHex(0x91cde7).lerp(nightHemisphere,t);
+    this.hemi.groundColor.setHex(0x4d7b77).lerp(nightGround,t);
+    this.hemi.intensity=1.045-.235*t;
+    this.fog.color.setHex(0x89b8d9).lerp(nightHaze,t);
+    this.fog.density=.0214+.0061*t;
     for(const lamp of this.lamps){
       const accent=lamp.day+(lamp.twilight-lamp.day)*t;
       lamp.light.intensity=accent*(1+.19*t*lamp.warmth)*livingLight(elapsed,lamp.phase,lamp.warmth,t);

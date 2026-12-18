@@ -34,9 +34,9 @@ function wornArrivalColumn(f:Fabrication,b:BoxSpec,a:Atmosphere) {
     f.block([x+.30+i*.28,y+.061+i*.036,z+.32+i*.141],[.41,.11+i*.061,.37],ochre[i],.12-.069*i);
   }
   let l:P=[x+.78,y+.28,z-.06];
-  perch(f,l,1.24);a.localLight([l[0],l[1]+.91,l[2]+.11],0xffb556,6.8,12.2,6.4);
+  perch(f,l,1.24);a.localLight([l[0],l[1]+.91,l[2]+.11],0xffb556,6.8,12.2,6.4,'close-stone');
   const high:P=[x-.09,y+h*.761,z+.53];
-  lantern(f,high,.77);a.localLight([high[0],high[1]+.38,high[2]+.19],0xffb64f,3.9,7.8,4.0);
+  lantern(f,high,.77);a.localLight([high[0],high[1]+.38,high[2]+.19],0xffb64f,3.9,7.8,4.0,'close-stone');
   for(let i=0;i<6;i++)vine(f,[x-.45+.138*i,y+h-.083*i,z+.58-(i%2)*.12],.99+(i%3)*.85,233+i);
 }
 

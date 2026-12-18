@@ -16,9 +16,11 @@ void main(){ vContact=contact; gl_Position=projectionMatrix*modelViewMatrix*vec4
 const frag = String.raw`
 varying vec4 vContact;
 void main(){
-  vec2 f = max(vec2(0.),abs(vContact.xy)-vec2(.64));
-  float d = length(f) / .36;
-  float ink = (1.-smoothstep(.0,1.,d)) * vContact.z;
+  vec2 uv=abs(vContact.xy);
+  vec2 nearFoot=max(vec2(0.),uv-vec2(.47));
+  float falloff=1.-smoothstep(.04,1.,length(nearFoot)/.53);
+  float core=1.-smoothstep(.46,.73,max(uv.x,uv.y));
+  float ink=(.65*falloff+.29*core)*vContact.z;
   if(ink < .006) discard;
   gl_FragColor = vec4(.012,.024,.026,ink);
   #include <colorspace_fragment>
