@@ -24,46 +24,55 @@ const samples=[
   ]),
 ]
 try{
-  const page=await browser.newPage({viewport:{width:1240,height:744},reducedMotion:'reduce'})
   const eyes=[],errors=[],remote=[]
-  page.on('pageerror',e=>errors.push(String(e)))
-  page.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon'))errors.push(e.text())})
-  page.on('request',r=>{const q=new URL(r.url());if(/^https?:$/.test(q.protocol)&&q.origin!==origin)remote.push(q.href)})
-  await page.addInitScript(()=>{
-    let cb,id=0
-    window.requestAnimationFrame=f=>{cb=f;return ++id}
-    window.cancelAnimationFrame=token=>{if(token===id)cb=undefined}
-    window.__stepScene=(t=performance.now())=>{const next=cb;cb=undefined;next?.(t)}
-  })
-  const cdp=await page.context().newCDPSession(page)
-  const open=async(atmosphere,quality='balanced',warm=false)=>{
-    if(page.url()==='about:blank')await page.goto(origin+'/?qa=1')
-    await page.evaluate(value=>localStorage.setItem('visualize-anything.preferences.1',JSON.stringify(value)),{atmosphere,quality})
-    await page.goto(origin+'/?qa=1')
-    await page.waitForFunction(()=>window.__visualizeQA,undefined,{polling:90,timeout:45_000})
-    if(warm)await page.evaluate(()=>window.__stepScene())
+  async function createPage(atmosphere,quality,{width,height}){
+    const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
+    page.on('pageerror',e=>errors.push(String(e)))
+    page.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon'))errors.push(e.text())})
+    page.on('request',r=>{const q=new URL(r.url());if(/^https?:$/.test(q.protocol)&&q.origin!==origin)remote.push(q.href)})
+    await page.addInitScript(settings=>{
+      localStorage.setItem('visualize-anything.preferences.1',JSON.stringify(settings))
+      let cb,id=0
+      window.requestAnimationFrame=f=>{cb=f;return ++id}
+      window.cancelAnimationFrame=token=>{if(token===id)cb=undefined}
+      window.__stepScene=(t=performance.now())=>{const next=cb;cb=undefined;next?.(t)}
+    },{atmosphere,quality})
+    await page.goto(origin+'/?qa=1',{waitUntil:'domcontentloaded',timeout:60_000})
+    await page.waitForFunction(()=>!!window.__visualizeQA,undefined,{polling:90,timeout:60_000})
+    return page
   }
+  const dimensions={width:1240,height:744}, quality='balanced'
+  let page
   for(const [name,pose,atmosphere,t=24,mapper] of samples){
-    await open(atmosphere)
-    const dimensions=page.viewportSize()
-    const rendered=await page.evaluate(({pose,t,mapper})=>{
+    if(baseline||!page){
+      if(page)await page.close()
+      page=await createPage(atmosphere,quality,dimensions)
+    }
+    const cdp=await page.context().newCDPSession(page)
+    const rendered=await page.evaluate(({pose,t,mapper,atmosphere})=>{
+      window.__visualizeQA.look?.(atmosphere)
       if(mapper)window.__visualizeQA.toneMapper(mapper)
       const pixels=window.__visualizeQA.capture(pose,t,false)
       document.querySelector('#hud').style.visibility='hidden'
       document.querySelector('#minimap-root').style.visibility='hidden'
       const snapshot=window.__visualizeQA.snapshot()
       return {ok:pixels.startsWith('data:image/png;base64,'),render:snapshot.renderer,mode:snapshot.atmosphere}
-    },{pose,t,mapper})
+    },{pose,t,mapper,atmosphere})
     assert.ok(rendered.ok,name);assert.equal(rendered.mode,atmosphere)
     const frame=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false})
+    await cdp.detach()
     await writeFile(join(output,name+'.png'),Buffer.from(frame.data,'base64'))
     eyes.push({name,pose,atmosphere,t,quality:'balanced',mapper:mapper??rendered.render.mapper??'aces',fov:66,dimensions,...rendered.render})
     console.log(stage,name,rendered.render.calls,rendered.render.triangles)
   }
+  if(page)await page.close()
   const perf={}
+  const saveFacts=()=>writeFile(join(output,'facts.json'),JSON.stringify({stage,eyes,perf,errors,remote},null,2)+'\n')
+  await saveFacts()
+  assert.deepEqual(errors,[])
   for(const atmosphere of baseline?['daylight']:['daylight','night']){
-    await page.setViewportSize({width:540,height:400})
-    await open(atmosphere,'low',true)
+    page=await createPage(atmosphere,'low',{width:540,height:400})
+    await page.evaluate(()=>window.__stepScene())
     perf[atmosphere]=await page.evaluate(()=>{
       const {ready}=window.__visualizeQA.snapshot()
       if(!ready)throw Error('No frame ready')
@@ -84,8 +93,9 @@ try{
       return {jsSubmit:bench,softwareSynchronized:wall,render:window.__visualizeQA.snapshot().renderer,
         adapter:renderer?gl.getParameter(renderer.UNMASKED_RENDERER_WEBGL):null}
     })
+    await page.close()
+    await saveFacts()
   }
-  await writeFile(join(output,'facts.json'),JSON.stringify({stage,eyes,perf,errors,remote},null,2)+'\n')
   assert.deepEqual(errors,[])
   assert.deepEqual(remote,[])
 }finally{await browser.close()}
