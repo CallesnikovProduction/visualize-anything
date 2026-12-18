@@ -6,7 +6,8 @@ import { chromium } from '@playwright/test'
 const origin=process.env.QA_ORIGIN??'http://127.0.0.1:4173/'
 const out=resolve(process.argv[2]??'test-results/minimap')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
-const results={errors:[],remote:[],stops:[],profile:{},art:{}}
+const results={errors:[],remote:[],stops:[],profile:{},art:{},lookResources:{}}
+const countResources=s=>({geometries:s.renderer.geometries,textures:s.renderer.textures,gradeColorBytes:s.renderer.gradeColorBytes,gradePasses:s.renderer.gradePasses})
 const pixelInk=page=>page.locator('[data-map-panel=compact] canvas').evaluate(c=>{
   const x=c.getContext('2d')
   const median=(fx,fy)=>{
@@ -126,6 +127,7 @@ try {
   assert.equal(await b.page.locator('[data-map-panel=compact]').evaluate(n=>getComputedStyle(n).pointerEvents),'none')
   await b.capture('Minimap-Dnevnoj')
   results.art.daylight=await pixelInk(b.page)
+  results.lookResources.daylight=countResources(await b.snapshot())
   await b.page.keyboard.press('KeyH')
   const clean=await b.until(s=>s.locked&&s.hudHidden&&s.minimap.presentation==='hidden')
   assert.equal(await b.page.locator('#hud').evaluate(e=>getComputedStyle(e).visibility),'hidden')
@@ -185,6 +187,7 @@ try {
   assert.equal(inTwilight.player.pitch,started.player.pitch)
   await b.capture('Minimap-Sumerki')
   results.art.twilight=await pixelInk(b.page)
+  results.lookResources.twilight=countResources(await b.snapshot())
   assert.notDeepEqual(results.art.daylight.sky,results.art.twilight.sky)
   assert.notDeepEqual(results.art.daylight.sky,results.art.daylight.water)
   assert.notDeepEqual(results.art.twilight.sky,results.art.twilight.water)
@@ -196,9 +199,14 @@ try {
     await b.click('#resume')
     await b.until(s=>s.locked&&s.atmosphere===mode&&s.minimap.presentation==='play')
     results.art[mode]=await pixelInk(b.page)
+    results.lookResources[mode]=countResources(await b.snapshot())
     await b.capture(mode==='sunset'?'Minimap-Sunset':'Minimap-Night')
   }
   assert.equal(new Set(Object.values(results.art).map(item=>item.sky.join(','))).size,4)
+  const lookResources=Object.values(results.lookResources)
+  assert.equal(new Set(lookResources.map(item=>item.gradeColorBytes)).size,1)
+  assert.equal(new Set(lookResources.map(item=>item.gradePasses)).size,1)
+  assert.ok(Math.max(...lookResources.map(item=>item.textures))-Math.min(...lookResources.map(item=>item.textures))<=2)
   console.log('four actual atmospheric palettes, off-screen West target captured')
   await b.page.setViewportSize({width:536,height:395})
   const path=[
