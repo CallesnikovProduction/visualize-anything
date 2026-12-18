@@ -146,18 +146,3 @@ export function skyIsland(f:Fabrication,p:P,rx:number,depth:number,rz:number,see
     f.rock([p[0]+Math.cos(a)*rx*b,p[1]-depth*.04,p[2]+Math.sin(a)*rz*b],[rx*.21,depth*(.065+.12*R()),rz*.21],cool[R()*cool.length|0],a);
   }
 }
-
-export function distantForest(f:Fabrication,p:P,rx:number,rz:number,n:number,seed:number){
-  const R=random(seed), groups=[[-.43,.13],[.28,-.27],[.15,.37]] as const;
-  for(let i=0;i<n;i++){
-    const c=groups[i%groups.length], a=R()*TAU, ring=Math.sqrt(R())*(i%3===0?.25:.33);
-    const x=p[0]+(c[0]+Math.cos(a)*ring)*rx, z=p[2]+(c[1]+Math.sin(a)*ring)*rz;
-    const y=p[1]+.044, h=.69+R()*2.14+(i%5===0?.52:0), lean=(R()-.5)*h*.28;
-    f.beam([x,y,z],[x+lean,y+h*.91,z-.10],.059+h*.025,0x433e34,f.bark,f.stems,false);
-    for(let k=0;k<4;k++){
-      const p:P=[x+lean*.68+(R()-.50)*h*.46,y+h*(.58+k*.133)+R()*.22,z+(R()-.50)*h*.42];
-      const q=.68+R()*.44+(k===1?.19:0),green=k===3&&i%4===0?'#889c4a':leaves[R()*leaves.length|0];
-      f.add(f.nugget,f.leaf,p,[h*.46*q,h*.38*q,h*(.36+.09*R())*q],green,R()*TAU,0,0,false);
-    }
-  }
-}
