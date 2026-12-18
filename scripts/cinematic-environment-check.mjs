@@ -36,12 +36,12 @@ try{
     window.__stepScene=(t=performance.now())=>{const next=cb;cb=undefined;next?.(t)}
   })
   const cdp=await page.context().newCDPSession(page)
-  const open=async(atmosphere,quality='balanced')=>{
+  const open=async(atmosphere,quality='balanced',warm=false)=>{
     if(page.url()==='about:blank')await page.goto(origin+'/?qa=1')
     await page.evaluate(value=>localStorage.setItem('visualize-anything.preferences.1',JSON.stringify(value)),{atmosphere,quality})
     await page.goto(origin+'/?qa=1')
     await page.waitForFunction(()=>window.__visualizeQA,undefined,{polling:90,timeout:45_000})
-    await page.evaluate(()=>window.__stepScene())
+    if(warm)await page.evaluate(()=>window.__stepScene())
   }
   for(const [name,pose,atmosphere,t=24,mapper] of samples){
     await open(atmosphere)
@@ -63,7 +63,7 @@ try{
   const perf={}
   for(const atmosphere of baseline?['daylight']:['daylight','night']){
     await page.setViewportSize({width:540,height:400})
-    await open(atmosphere,'low')
+    await open(atmosphere,'low',true)
     perf[atmosphere]=await page.evaluate(()=>{
       const {ready}=window.__visualizeQA.snapshot()
       if(!ready)throw Error('No frame ready')
