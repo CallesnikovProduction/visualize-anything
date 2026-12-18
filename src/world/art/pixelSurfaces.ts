@@ -141,7 +141,7 @@ export function pixelMaterial(kind: SurfaceKind, params: T.MeshStandardMaterialP
   const m = new T.MeshStandardMaterial({ roughness: spec.roughness, ...params });
   m.name = `Arcane surface / ${kind}`;
   m.userData.pixelSurfaceTexture = data;
-  m.customProgramCacheKey = () => 'arcane-grid-mat-v1';
+  m.customProgramCacheKey = () => 'arcane-grid-mat-v2';
   m.onBeforeCompile = shader => {
     shader.uniforms.surMask = { value: data };
     shader.uniforms.surFrequency = { value: spec.texels / SIZE };
@@ -170,8 +170,8 @@ export function pixelMaterial(kind: SurfaceKind, params: T.MeshStandardMaterialP
         float wet=px.b*surWet;
         float exposure=max(face.y,0.);
         float growth=px.g*surGrowth*(.27+.73*exposure);
-        vec3 lichen=diffuseColor.rgb*vec3(.59,.81,.37)+vec3(.028,.060,.012);
-        vec3 diffuse=(diffuseColor.rgb*dry)*mix(vec3(1.),vec3(.62,.82,.83),wet*1.95);
+        vec3 lichen=diffuseColor.rgb*vec3(.56,.83,.49)+vec3(.019,.061,.023);
+        vec3 diffuse=(diffuseColor.rgb*dry)*mix(vec3(1.),vec3(.61,.79,.89),wet*1.83);
         diffuseColor.rgb=mix(diffuse,lichen,growth);
       `)
       .replace('#include <roughnessmap_fragment>', `

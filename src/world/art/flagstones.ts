@@ -7,8 +7,8 @@ import { planFlagstones } from './flagstonePlan'
 import type { Flagstone, PlanPoint } from './flagstonePlan'
 import { pixelMaterial } from './pixelSurfaces'
 
-const quarried = ['#938c87', '#8d8994', '#777885', '#a99b8b', '#868a80', '#a9a396', '#7d7780', '#929182']
-const jointGrowth = ['#797f39', '#576b35', '#667e3b', '#8a9043', '#465a32']
+const quarried = ['#979b9f', '#8d909c', '#74818c', '#a49a92', '#818d8c', '#a5a5aa', '#808190', '#8d959c']
+const jointGrowth = ['#698d41', '#417545', '#548551', '#829947', '#385d46']
 const dryLeaves = ['#8d7842', '#82763f', '#a29248', '#6d793f']
 
 function pavingMaterial(): T.MeshStandardMaterial {
@@ -152,7 +152,7 @@ export function buildFlagstonePaving(f: Fabrication, walkables: readonly BoxSpec
       continue
     }
     // The bed is below the tile rim, so grooves are physical rather than painted squares.
-    f.add(f.box, f.earth, [x, top - .336, z], [w, .568, d], '#5d6250', 0, 0, 0, true)
+    f.add(f.box, f.earth, [x, top - .336, z], [w, .568, d], '#555c61', 0, 0, 0, true)
     const r = random(seed + 351)
     for (const tile of planFlagstones(box, sections, seed)) {
       batch.append(tile, top)

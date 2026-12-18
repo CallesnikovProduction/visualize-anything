@@ -108,10 +108,13 @@ export class Waterworks {
     const m=new T.Mesh(new T.PlaneGeometry(width,height),mat);
     m.position.set(p[0],p[1]-height*.5,p[2]);m.rotation.y=yaw;m.name='Waterfall';this.group.add(m);
   }
-  update(time:number,twilight:number){
+  update(time:number,twilight:number,sunRay?:T.Vector3){
     this.clock=time;
     const m=this.pool?.material as T.ShaderMaterial;
-    if(m){m.uniforms.clock.value=time;m.uniforms.twilight.value=twilight}
+    if(m){
+      m.uniforms.clock.value=time;m.uniforms.twilight.value=twilight;
+      if(sunRay)m.uniforms.sunDirection.value.copy(sunRay);
+    }
     for(const k of this.falls){k.uniforms.clock.value=time;k.uniforms.twilight.value=twilight}
   }
   dispose(){this.pool?.getRenderTarget().dispose();this.assets.forEach(t=>t.dispose())}
