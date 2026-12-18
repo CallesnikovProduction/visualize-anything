@@ -2,10 +2,12 @@ import type { PlayerInput } from '../../core/contracts'
 
 const controlKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ControlLeft', 'ControlRight', 'KeyE'])
 
-/** Chromium can report a half-viewport center warp as the first locked mouse sample. */
-export function isAcquisitionWarp(dx: number, dy: number, width: number, height: number): boolean {
+/** Chromium may emit a first locked sample for moving the absolute cursor to its hidden origin. */
+export function isAcquisitionWarp(dx: number, dy: number, width: number, height: number, clientX?: number, clientY?: number): boolean {
   const centered = (delta: number, span: number) => span >= 100 && Math.abs(Math.abs(delta) - span / 2) <= 2
-  return centered(dx, width) || centered(dy, height)
+  const toOrigin = clientX !== undefined && clientY !== undefined &&
+    Math.hypot(dx,dy) >= 20 && Math.abs(dx + clientX) <= 2 && Math.abs(dy + clientY) <= 2
+  return toOrigin || centered(dx, width) || centered(dy, height)
 }
 
 /** Owns keyboard events and pointer lock, never writes to the player or scene. */
@@ -35,7 +37,7 @@ export class DesktopInput {
       const {movementX: dx, movementY: dy} = event
       if (this.#firstLockedMotion && (dx !== 0 || dy !== 0)) {
         this.#firstLockedMotion = false
-        if (event.isTrusted && isAcquisitionWarp(dx, dy, this.#viewport.clientWidth, this.#viewport.clientHeight)) return
+        if (event.isTrusted && isAcquisitionWarp(dx, dy, this.#viewport.clientWidth, this.#viewport.clientHeight, event.clientX, event.clientY)) return
       }
       onLook(dx, dy)
     }, opts)
