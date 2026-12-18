@@ -1,4 +1,4 @@
-import type { PlayerSnapshot } from '../core/contracts'
+import type { AtmosphereMode, PlayerSnapshot } from '../core/contracts'
 import { flipCategory, mapZoom, sanitizeMinimapPreferences } from './MinimapPreferences.ts'
 import type { MapCategory, MapModel, MapPoint, MapPoi, MapPresentation, MinimapFrame, MinimapPreferences } from './contracts'
 
@@ -98,7 +98,7 @@ export class MinimapNavigation {
     this.#notice = 'Цель снята.'
   }
 
-  frame(player: PlayerSnapshot, playVisible: boolean): MinimapFrame {
+  frame(player: PlayerSnapshot, playVisible: boolean, atmosphere:AtmosphereMode='twilight'): MinimapFrame {
     const presentation: MapPresentation = this.#mode !== 'closed' ? this.#mode
       : playVisible && this.#preferences.enabled ? 'play' : 'hidden'
     this.#player = player
@@ -108,12 +108,12 @@ export class MinimapNavigation {
     const center = this.#mode === 'full' ? this.#fullCenter ?? this.#center : this.#center
     const target = this.#preferences.categories.includes('target') ? this.#target : undefined
     const last = this.#frame
-    if (last?.presentation === presentation && last.player.yaw === player.yaw &&
+    if (last?.presentation === presentation && last.atmosphere === atmosphere && last.player.yaw === player.yaw &&
         last.player.feet[0] === player.feet[0] && last.player.feet[1] === player.feet[1] && last.player.feet[2] === player.feet[2] &&
         last.center === center && last.preferences === this.#preferences && last.points === this.#points &&
         last.target === target && last.notice === this.#notice) return last
     this.#frame = {
-      presentation,player,level:this.#model.levelAt(player.feet),center,preferences:this.#preferences,
+      presentation,atmosphere,player,level:this.#model.levelAt(player.feet),center,preferences:this.#preferences,
       points:this.#points,target,notice:this.#notice,
     }
     return this.#frame

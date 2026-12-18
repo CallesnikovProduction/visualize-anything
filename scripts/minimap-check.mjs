@@ -6,7 +6,11 @@ import { chromium } from '@playwright/test'
 const origin=process.env.QA_ORIGIN??'http://127.0.0.1:4173/'
 const out=resolve(process.argv[2]??'test-results/minimap')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
-const results={errors:[],remote:[],stops:[],profile:{}}
+const results={errors:[],remote:[],stops:[],profile:{},art:{}}
+const pixelInk=page=>page.locator('[data-map-panel=compact] canvas').evaluate(c=>{
+  const x=c.getContext('2d'), first=(fx,fy)=>Array.from(x.getImageData(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1).data)
+  return {sky:first(.49,.77),water:first(.49,.25)}
+})
 await mkdir(out,{recursive:true})
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -117,6 +121,16 @@ try {
   assert.deepEqual(started.minimap.center,[0,10.7])
   assert.equal(await b.page.locator('[data-map-panel=compact]').evaluate(n=>getComputedStyle(n).pointerEvents),'none')
   await b.capture('Minimap-Dnevnoj')
+  results.art.daylight=await pixelInk(b.page)
+  await b.page.keyboard.press('KeyH')
+  const clean=await b.until(s=>s.locked&&s.hudHidden&&s.minimap.presentation==='hidden')
+  assert.equal(await b.page.locator('#hud').evaluate(e=>getComputedStyle(e).visibility),'hidden')
+  const old=clean.minimap.dynamicDraws
+  await b.tick()
+  assert.equal((await b.snapshot()).minimap.dynamicDraws,old)
+  await b.capture('World-Only')
+  await b.page.keyboard.press('KeyH')
+  await b.until(s=>s.locked&&!s.hudHidden&&s.minimap.presentation==='play')
   console.log('actual daylight minimap captured')
   const initialZoom=started.minimap.settings.zoom
   await b.page.keyboard.press('Equal')
@@ -166,6 +180,10 @@ try {
   assert.equal(inTwilight.player.yaw,started.player.yaw)
   assert.equal(inTwilight.player.pitch,started.player.pitch)
   await b.capture('Minimap-Sumerki')
+  results.art.twilight=await pixelInk(b.page)
+  assert.notDeepEqual(results.art.daylight.sky,results.art.twilight.sky)
+  assert.notDeepEqual(results.art.daylight.sky,results.art.daylight.water)
+  assert.notDeepEqual(results.art.twilight.sky,results.art.twilight.water)
   console.log('actual twilight and off-screen West target captured')
   await b.page.setViewportSize({width:536,height:395})
   const path=[
@@ -182,6 +200,7 @@ try {
     assert.deepEqual(s.minimap.center,[s.player.feet[0],s.player.feet[2]])
   }
   assert.equal(results.stops.at(-1).level,'sanctuary')
+  assert.equal((await b.snapshot()).tipsDismissed,true)
   await b.page.evaluate(()=>document.dispatchEvent(new MouseEvent('mousemove',{movementX:-731,movementY:-30})))
   await b.until(s=>s.focused==='city-table')
   assert.equal(await b.page.locator('#heading').textContent(),'W · 270°')

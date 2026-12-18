@@ -43,7 +43,7 @@
         <svg class="brand-rune" aria-hidden="true"><use href="#icon-archive"/></svg>
         <div><span>VISUALIZE <strong>ANYTHING</strong></span><small>Пространственная лаборатория</small></div>
       </div>
-      <div class="compass" aria-label="Азимут"><span id="heading">N · 000°</span></div>
+      <div class="compass" aria-label="Азимут"><span class="compass-shaft" aria-hidden="true"></span><span id="heading">N · 000°</span></div>
       <button id="settings" class="quiet top-settings" type="button" aria-label="Настройки" aria-controls="settings-panel">
         <svg aria-hidden="true"><use href="#icon-gear"/></svg><span>Настройки</span><kbd aria-hidden="true">Esc</kbd>
       </button>
@@ -57,6 +57,7 @@
         <li><kbd>Space</kbd><span>прыжок</span></li>
         <li><kbd>Ctrl</kbd><span>присесть</span></li>
         <li class="map-key"><kbd>M</kbd><span>карта</span></li>
+        <li class="hud-key"><kbd>H</kbd><span>HUD</span></li>
         <li><kbd>Esc</kbd><span>меню</span></li>
       </ul>
       <button id="world-mode" class="pill mode-toggle" type="button" aria-label="Сумеречная атмосфера" aria-pressed="true" aria-controls="viewport">
@@ -94,6 +95,7 @@
       <select id="atmosphere"><option value="daylight">Дневной свет</option><option value="twilight">Сумерки</option></select>
       <label for="quality">Графика</label>
       <select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select>
+      <label class="map-setting-row hud-mode" for="hide-hud"><span>Скрывать HUD в мире <kbd>H</kbd></span><input id="hide-hud" type="checkbox"></label>
       <div id="minimap-preferences"></div>
       <button id="resume" class="primary" type="button" disabled>
         <span id="resume-label">Назад к входу</span>

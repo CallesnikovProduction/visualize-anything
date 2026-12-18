@@ -2,8 +2,8 @@ import type { MapLevel, MapModel, MapPoi, MapPoint, MapProjection, MapShape, Min
 import { projectWorld, unprojectMap } from '../../minimap/MapProjection'
 import { defaultMapPreferences } from '../../minimap/MinimapPreferences'
 import { mapGlyph } from './MapSymbols'
+import { MapBackdrop } from './MapBackdrop'
 
-const voidInk='#091820'
 const terrain:Readonly<Record<MapShape['kind'],readonly [string,string,string]>>={
   land:['#3e623c','#51733e','#33533a'], shallows:['#238c98','#3195a0','#1e7482'],
   water:['#125363','#216471','#104453'], path:['#908967','#a89d76','#7d795f'],
@@ -13,14 +13,14 @@ const terrain:Readonly<Record<MapShape['kind'],readonly [string,string,string]>>
 const worldPoint=(point:readonly [number,number,number]):MapPoint=>[point[0],point[2]]
 const screenSample=(value:number,scale:number)=>Math.round(value*scale*2)
 
-interface StaticSheet { canvas:HTMLCanvasElement; scale:number; key:string }
+interface StaticSheet { canvas:HTMLCanvasElement; scale:number; key:string; pad:number }
 interface MarkerHit { point:MapPoint; poi:MapPoi; radius:number }
 interface LabelBounds { x:number; y:number; width:number; height:number }
 const overlaps=(a:LabelBounds,b:LabelBounds)=>a.x<b.x+b.width+2&&a.x+a.width+2>b.x&&a.y<b.y+b.height+2&&a.y+a.height+2>b.y
 const rasterLimit=480
 
-function context(canvas:HTMLCanvasElement):CanvasRenderingContext2D {
-  const ctx=canvas.getContext('2d',{alpha:false})
+function context(canvas:HTMLCanvasElement,alpha=false):CanvasRenderingContext2D {
+  const ctx=canvas.getContext('2d',{alpha})
   if(!ctx) throw new Error('Canvas2D недоступен для карты островов.')
   ctx.imageSmoothingEnabled=false
   return ctx
@@ -47,21 +47,23 @@ function paintSheet(model:MapModel,levels:ReadonlySet<string>,key:string):Static
   const spanX=Math.max(.1,maxX-minX),spanZ=Math.max(.1,maxZ-minZ)
   const scale=Math.min(12,rasterLimit/Math.max(spanX,spanZ))
   const canvas=document.createElement('canvas')
-  canvas.width=Math.max(1,Math.ceil(spanX*scale));canvas.height=Math.max(1,Math.ceil(spanZ*scale))
-  const ctx=context(canvas)
-  ctx.fillStyle=voidInk;ctx.fillRect(0,0,canvas.width,canvas.height)
+  const pad=10
+  canvas.width=Math.max(1,Math.ceil(spanX*scale))+pad*2;canvas.height=Math.max(1,Math.ceil(spanZ*scale))+pad*2
+  const ctx=context(canvas,true)
   for(const shape of model.shapes){
     if(shape.polygon.length<3||(shape.levelId&&!levels.has(shape.levelId)))continue
     const [base,gleam,shade]=terrain[shape.kind]
     let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+    ctx.save()
+    if (shape.kind==='forest') ctx.globalCompositeOperation='source-atop'
     ctx.beginPath()
     for(const [i,p] of shape.polygon.entries()){
-      const px=Math.round((p[0]-minX)*scale),py=Math.round((p[1]-minZ)*scale)
+      const px=pad+Math.round((p[0]-minX)*scale),py=pad+Math.round((p[1]-minZ)*scale)
       if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
       left=Math.min(left,px);top=Math.min(top,py);right=Math.max(right,px);bottom=Math.max(bottom,py)
     }
     ctx.closePath();ctx.fillStyle=base;ctx.fill()
-    ctx.save();ctx.clip()
+    ctx.clip()
     // Small cartographic marks lie inside their physical semantic footprint.
     // Sampling stays deterministic and limited to the one cached raster build.
     const spacing=shape.kind==='water'?17:shape.kind==='path'?15:11
@@ -77,7 +79,27 @@ function paintSheet(model:MapModel,levels:ReadonlySet<string>,key:string):Static
     }
     ctx.restore()
   }
-  return {canvas,scale,key}
+  const {width:w,height:h}=canvas
+  const image=ctx.getImageData(0,0,w,h), px=image.data
+  // Immutable copied coverage means a cliff pixel never extends another cliff.
+  const coverage=new Uint8Array(w*h)
+  for(let i=0;i<coverage.length;i++)coverage[i]=px[i*4+3]
+  for(let y=1;y<h;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x,o=i*4
+    if(coverage[i]>140){
+      const lip=coverage[i-w]<100||coverage[i-1]<100
+      if(lip){px[o]=Math.round(px[o]*.63+158*.37);px[o+1]=Math.round(px[o+1]*.64+178*.36);px[o+2]=Math.round(px[o+2]*.68+133*.32)}
+      continue
+    }
+    const depth=4+(Math.imul(x+57,63)>>>5)%5
+    for(let step=1;step<=Math.min(y,depth);step++){
+      if(coverage[i-step*w]<170)continue
+      px[o]=31+step*2;px[o+1]=57+step*2;px[o+2]=66+step*2;px[o+3]=step<depth?255:190
+      break
+    }
+  }
+  ctx.putImageData(image,0,0)
+  return {canvas,scale,key,pad}
 }
 
 function marker(ctx:CanvasRenderingContext2D,x:number,y:number,angle:number,size:number,fill:string):void {
@@ -94,6 +116,7 @@ export class MapRenderer {
   readonly #sheets:Map<string,StaticSheet>
   readonly #counts:{staticBuilds:number;dynamicDraws:number;staticBytes:number}
   readonly #hits:MarkerHit[]=[]
+  readonly #backdrop=new MapBackdrop()
   readonly #labels:LabelBounds[]=[]
   #view:MapProjection|undefined
   #layerKey:string|undefined
@@ -118,11 +141,11 @@ export class MapRenderer {
     const spanX=Math.max(.1,bounds.maxX-bounds.minX),spanZ=Math.max(.1,bounds.maxZ-bounds.minZ)
     const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle))
     const worldExtent=Math.max(c*spanX+s*spanZ,(s*spanX+c*spanZ)*width/height)
-    const scale=(this.circular ? half/23 : (width-33)/worldExtent)*zoom
+    const scale=(this.circular ? half/20.5 : (width-33)/worldExtent)*zoom
     const {center}=frame
     const previous=this.#painted
     if(previous&&this.#paintedPoints===points&&previous.presentation===frame.presentation&&previous.level===frame.level&&
-      previous.preferences.labels===frame.preferences.labels&&previous.preferences.zoom===frame.preferences.zoom&&
+      previous.atmosphere===frame.atmosphere&&previous.preferences.labels===frame.preferences.labels&&previous.preferences.zoom===frame.preferences.zoom&&
       previous.preferences.orientation===frame.preferences.orientation&&previous.target===frame.target&&
       screenSample(previous.player.feet[0],scale)===screenSample(px,scale)&&screenSample(previous.player.feet[2],scale)===screenSample(pz,scale)&&
       screenSample(previous.center[0],scale)===screenSample(center[0],scale)&&screenSample(previous.center[1],scale)===screenSample(center[1],scale)&&
@@ -135,9 +158,9 @@ export class MapRenderer {
     const view:MapProjection={center,origin:[width*.5,height*.5],angle,pixelsPerMeter:scale}
     this.#view=view
     const sheet=this.sheet(frame.level),ctx=this.#ctx
-    ctx.fillStyle=voidInk;ctx.fillRect(0,0,width,height)
+    this.#backdrop.paint(ctx,width,height,frame.atmosphere,view,this.circular)
     ctx.save();ctx.translate(view.origin[0],view.origin[1]);ctx.rotate(angle)
-    ctx.translate((bounds.minX-center[0])*scale,(bounds.minZ-center[1])*scale)
+    ctx.translate((bounds.minX-center[0])*scale-sheet.pad*scale/sheet.scale,(bounds.minZ-center[1])*scale-sheet.pad*scale/sheet.scale)
     ctx.scale(scale/sheet.scale,scale/sheet.scale);ctx.drawImage(sheet.canvas,0,0);ctx.restore()
     this.#hits.length=0;this.#labels.length=0
     const player=projectWorld([px,pz],view), size=this.circular?1:1.42
@@ -185,6 +208,7 @@ export class MapRenderer {
   }
   diagnostics(){return {...this.#counts}}
   dispose():void {
+    this.#backdrop.dispose()
     for(const {canvas} of this.#sheets.values()){canvas.width=canvas.height=1}
     this.#sheets.clear();this.#counts.staticBytes=0
     this.#surface.width=this.#surface.height=1

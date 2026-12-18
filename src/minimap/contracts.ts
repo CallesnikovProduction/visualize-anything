@@ -1,4 +1,4 @@
-import type { PlayerSnapshot, Vec3 } from '../core/contracts'
+import type { AtmosphereMode, PlayerSnapshot, Vec3 } from '../core/contracts'
 
 /** Ground plane coordinates [east X, south Z], or [horizontal, vertical] canvas pixels after projecting. */
 export type MapPoint = readonly [number, number]
@@ -64,6 +64,7 @@ export type MapPresentation = 'hidden'|'play'|'compact'|'full'
 
 export interface MinimapFrame {
   readonly presentation: MapPresentation
+  readonly atmosphere: AtmosphereMode
   readonly player: PlayerSnapshot
   readonly level: MapLevel | undefined
   readonly center: MapPoint

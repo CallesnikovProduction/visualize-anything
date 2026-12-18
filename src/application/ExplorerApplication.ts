@@ -14,6 +14,7 @@ import { MinimapSettingsView } from '../interface/MinimapSettingsView'
 import { ExplorerHud } from '../interface/ExplorerHud'
 import { Recovery } from './Recovery'
 import { EntryTransition } from './EntryTransition'
+import { ExplorationHudState } from './ExplorationHudState'
 import { ExplorerPreferenceStore } from './ExplorerPreferences'
 import { cityInformationAnchor, SpatialInteraction } from '../interaction/SpatialInteraction'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
@@ -31,6 +32,7 @@ export class ExplorerApplication {
   readonly #input: DesktopInput
   readonly #recovery = new Recovery()
   readonly #entryTransition = new EntryTransition()
+  readonly #explorationHud = new ExplorationHudState()
   readonly #preferenceStore = new ExplorerPreferenceStore(() => window.localStorage)
   readonly #preferences = this.#preferenceStore.load()
   readonly #interaction: SpatialInteraction
@@ -115,6 +117,7 @@ export class ExplorerApplication {
       toggleAtmosphere: () => this.setAtmosphere(this.#preferences.atmosphere === 'twilight' ? 'daylight' : 'twilight'),
       onAtmosphere: mode => this.setAtmosphere(mode),
       onQuality: quality => this.setQuality(quality),
+      onHudHidden: hidden => this.setHudHidden(hidden),
     })
     this.#hud.viewport.addEventListener('pointerlockerror', () => {
       if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
@@ -122,6 +125,11 @@ export class ExplorerApplication {
     }, { signal: this.#abort.signal })
     window.addEventListener('keydown', e => {
       if (e.repeat || this.#recovery.active) return
+      if (e.code==='KeyH' && this.#input.active() && this.#hud.panel==='none' && !this.#entryTransition.active) {
+        e.preventDefault()
+        this.setHudHidden(!this.#explorationHud.hidden)
+        return
+      }
       if (e.code === 'KeyM' && (this.#input.active() || this.#hud.panel === 'map') && !this.#entryTransition.active) {
         e.preventDefault()
         if (this.#hud.panel === 'map') this.closeMap()
@@ -165,6 +173,7 @@ export class ExplorerApplication {
     this.#preferences.atmosphere = mode
     this.#hud.setMode(mode)
     this.persist()
+    this.renderMap()
   }
 
   setQuality(quality: RenderQuality): void {
@@ -179,6 +188,12 @@ export class ExplorerApplication {
   showSettings(trigger?: HTMLElement): void {
     this.#input.release()
     this.#hud.settings(trigger)
+  }
+
+  private setHudHidden(hidden:boolean):void {
+    this.#explorationHud.setHidden(hidden)
+    this.#hud.setHudHidden(hidden)
+    this.renderMap()
   }
 
   private mapChanged(preferences: MinimapPreferences): void {
@@ -218,10 +233,10 @@ export class ExplorerApplication {
   }
 
   private presentMap(player?: PlayerSnapshot): void {
-    const visible = this.#input.active() && this.#hud.panel === 'none' && !this.#entryTransition.active
+    const visible = this.#input.active() && this.#hud.panel === 'none' && !this.#entryTransition.active && !this.#explorationHud.hidden
     const hidden = this.#mapNavigation.mode === 'closed' && (!visible || !this.#preferences.minimap.enabled)
     if (hidden && this.#mapFrame?.presentation === 'hidden') return
-    const frame = this.#mapNavigation.frame(player ?? this.#player.snapshot(),visible)
+    const frame = this.#mapNavigation.frame(player ?? this.#player.snapshot(),visible,this.#preferences.atmosphere)
     if (frame !== this.#mapFrame) {
       this.#mapFrame = frame
       this.#map.render(frame)
@@ -244,6 +259,7 @@ export class ExplorerApplication {
     return {
       player: this.#player.snapshot(), atmosphere: this.#preferences.atmosphere, quality: this.#preferences.quality,
       locked: this.#input.active(), ready: this.#ready, entering: this.#entryTransition.active, recovery: this.#recovery.active, respawns: this.#respawns,
+      hudHidden:this.#explorationHud.hidden, tipsDismissed:this.#explorationHud.tipsDismissed,
       panel: this.#hud.panel, focused: this.#focused?.id ?? null, regions: Object.keys(this.layout.points),
       renderer: this.#renderer.diagnostics(), frameTimes: [...this.#stats],
       minimap: { presentation:this.#mapFrame?.presentation ?? 'hidden', levelId:this.#mapFrame?.level?.id ?? null,
@@ -261,7 +277,8 @@ export class ExplorerApplication {
   qaView(name: string, keepPanels = false): boolean {
     this.#qaHold = false
     if (name === 'player') { this.#view = undefined; return true }
-    const candidate = this.layout.points[name]
+    const floorProbe: Viewpoint = {position:[1.07,1.60,10.46],yaw:.065,pitch:-.50}
+    const candidate = name === 'floor-inspection' ? floorProbe : this.layout.points[name]
     if (!candidate || this.#input.active()) return false
     this.#view = candidate
     if (!keepPanels) this.#hud.show('none')
@@ -330,6 +347,9 @@ export class ExplorerApplication {
       this.#player.update(simDt, noInput)
     }
     const player = this.#player.snapshot()
+    if (this.#input.active() && !wasEntering && !this.#recovery.active && !this.#view) this.#explorationHud.observe(player.feet)
+    else this.#explorationHud.interrupt()
+    this.#hud.hideTipsIf(this.#explorationHud.tipsDismissed)
     this.#focused = this.#input.active() && !wasEntering && !this.#recovery.active && !this.#view
       ? this.#interaction.resolve(player.eye, player.yaw, player.pitch)
       : undefined

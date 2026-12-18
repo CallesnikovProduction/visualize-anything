@@ -18,6 +18,7 @@ interface HudActions {
   toggleAtmosphere(): void
   onAtmosphere(mode: AtmosphereMode): void
   onQuality(quality: RenderQuality): void
+  onHudHidden(hidden:boolean):void
 }
 
 /** Accessible document UI; it neither knows about Three.js nor holds world state. */
@@ -45,6 +46,8 @@ export class ExplorerHud {
   readonly #hint = at('context')
   readonly #atmosphere = at<HTMLSelectElement>('atmosphere')
   readonly #quality = at<HTMLSelectElement>('quality')
+  readonly #hideHud = at<HTMLInputElement>('hide-hud')
+  #tipsDismissed=false
   #panel: Panel = 'entry'
   #entryInvoker: HTMLElement | undefined
   #pointerLocked = false
@@ -68,6 +71,7 @@ export class ExplorerHud {
       const value = this.#quality.value
       actions.onQuality(value === 'low' || value === 'high' ? value : 'balanced')
     }, opts)
+    this.#hideHud.addEventListener('change',()=>actions.onHudHidden(this.#hideHud.checked),opts)
     this.#app.addEventListener('keydown', this.trapDialogFocus, opts)
     this.syncPanel()
   }
@@ -93,6 +97,18 @@ export class ExplorerHud {
   }
 
   worldEntered(): void { this.#resumeLabel.textContent = 'Вернуться в мир' }
+
+  setHudHidden(hidden:boolean):void {
+    this.#app.dataset.hudHidden=String(hidden)
+    this.#hideHud.checked=hidden
+  }
+
+  hideTipsIf(learned:boolean):void {
+    if (learned!==this.#tipsDismissed) {
+      this.#tipsDismissed=learned
+      this.#app.dataset.tipsDismissed=String(learned)
+    }
+  }
 
   pointerLock(active: boolean): void {
     this.#pointerLocked = active
