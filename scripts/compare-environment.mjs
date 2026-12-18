@@ -13,6 +13,14 @@ try {
   page.on('pageerror',e=>errors.push(String(e)))
   page.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon'))errors.push(e.text())})
   page.on('request',r=>{const u=new URL(r.url());if(/^https?:$/.test(u.protocol)&&u.origin!==origin)remote.push(u.href)})
+  // Freeze the test clock between probes so a software-composited browser
+  // does not queue unobserved scene frames before the fixed-time capture.
+  await page.addInitScript(()=>{
+    let tick,id=0
+    window.requestAnimationFrame=callback=>{tick=callback;return ++id}
+    window.cancelAnimationFrame=token=>{if(token===id)tick=undefined}
+    window.__environmentStep=()=>{const next=tick;tick=undefined;next?.(performance.now())}
+  })
   const cdp=await page.context().newCDPSession(page)
   for(const [name,pose,atmosphere,seconds=24] of [
     ['floor-day','floor-inspection','daylight'],['arrival-day','arrival','daylight'],['water-day','water','daylight'],
@@ -25,7 +33,9 @@ try {
       await page.evaluate(data=>localStorage.setItem('visualize-anything.preferences.1',JSON.stringify(data)), {atmosphere,quality:'balanced'})
     }
     await page.goto(origin+'/?qa=1')
-    await page.waitForFunction(()=>window.__visualizeQA?.snapshot().ready,null,{timeout:55_000})
+    await page.waitForFunction(()=>!!window.__visualizeQA,null,{timeout:55_000,polling:100})
+    await page.evaluate(()=>window.__environmentStep())
+    assert.equal(await page.evaluate(()=>window.__visualizeQA.snapshot().ready),true)
     const webgl=await page.evaluate(({pose,seconds})=>window.__visualizeQA.capture(pose,seconds,false),{pose,seconds})
     assert.ok(webgl.startsWith('data:image/png;base64,'),name)
     const info=await page.evaluate(()=>{
