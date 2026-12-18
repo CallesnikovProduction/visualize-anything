@@ -30,11 +30,11 @@ function pavingMaterial(): T.MeshStandardMaterial {
       float soak = vTile.x*(.44+.46*px.b)+pooled*.70;
       float rim = smoothstep(.54,.96,max(abs(vTile.y),abs(vTile.z)))*floorUp;
       // Lichen and mineral pits break up the individual block, not the whole walkway.
-      float patch = rim * smoothstep(.47,.73,px.g) * (.32+.50*vTile.x);
+      float lichenRim = rim * smoothstep(.47,.73,px.g) * (.32+.50*vTile.x);
       float pit = (1.-smoothstep(.26,.49,px.r))*floorUp;
       vec3 mineral = mix(vec3(1.),vec3(.72,.81,.87),pit*(.22+.21*rim+.20*vTile.x));
       diffuseColor.rgb *= mineral*mix(vec3(1.),vec3(.58,.73,.82),min(1.,soak));
-      diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.68,.83,.59),patch*.46);
+      diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.68,.83,.59),lichenRim*.46);
       // A small broad cool-sky tint in a damp depression, not a second scene render.
       diffuseColor.rgb += vec3(.024,.045,.059)*pooled*floorUp;
     `).replace('#include <metalnessmap_fragment>', `
