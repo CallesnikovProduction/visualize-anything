@@ -116,7 +116,7 @@ export function crystals(f:Fabrication,p:P,seed:number,scale=1,blue=false){
 }
 const crystalShaft=new T.LatheGeometry([new T.Vector2(.4,-.5),new T.Vector2(.72,-.35),new T.Vector2(.68,.31),new T.Vector2(0,.499)],6);
 
-export function skyIsland(f:Fabrication,p:P,rx:number,depth:number,rz:number,seed:number) {
+export function skyIsland(f:Fabrication,p:P,rx:number,depth:number,rz:number,seed:number,top=false) {
   const R=random(seed),N=14,v:number[]=[],color:number[]=[],ix:number[]=[];
   const rings=[1,.985,.83,.63,.34,.13,0.006], heights=[0,-.13,-.28,-.49,-.73,-.89,-1];
   const crown=Array.from({length:N},()=>.81+.31*R());
@@ -126,21 +126,23 @@ export function skyIsland(f:Fabrication,p:P,rx:number,depth:number,rz:number,see
     new T.Color(soil[R()*soil.length|0]).multiplyScalar(.75+(1+layer)*.51).toArray(color,color.length);
     if(ring){const j2=(j+1)%N,A=N*(ring-1)+j,B=N*(ring-1)+j2,C=ring*N+j,D=ring*N+j2;ix.push(A,B,D,D,C,A)}
   }
+  if(top){
+    // Only decorative floating shelves need their own dry crest. Walkable
+    // islands keep their separately authored terrain tops.
+    const first=v.length/3;
+    for(let i=0;i<N;i++){
+      const j=i*3;v.push(v[j],v[j+1]+.022,v[j+2]);
+      new T.Color(['#6f8055','#5c775b','#687858','#506d57'][i%4]).toArray(color,color.length);
+    }
+    const center=v.length/3;v.push(p[0],p[1]+.07,p[2]);
+    new T.Color('#658357').toArray(color,color.length);
+    for(let i=0;i<N;i++)ix.push(center,first+(i+1)%N,first+i);
+  }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setIndex(ix);g.computeVertexNormals();
-  const o=new T.Mesh(g,f.cliff);o.name='Rock undercut';o.receiveShadow=true;f.root.add(o);
+  const o=new T.Mesh(g,f.cliff);o.name=top?'Distant limestone shelf / planted crest':'Rock undercut';o.receiveShadow=true;f.root.add(o);
   for(let j=0;j<17;j++){
     const a=j*TAU/17,b=.75+.17*R();
     f.rock([p[0]+Math.cos(a)*rx*b,p[1]-depth*.04,p[2]+Math.sin(a)*rz*b],[rx*.21,depth*(.065+.12*R()),rz*.21],cool[R()*cool.length|0],a);
   }
 }
-
-export function distantForest(f:Fabrication,p:P,n:number,seed:number){
-  const R=random(seed);
-  for(let i=0;i<n;i++){
-    const x=p[0]+(R()-.5)*11,z=p[2]+(R()-.5)*5,y=p[1],h=.68+R()*2.3;
-    f.beam([x,y,z],[x,y+h*.92,z],.10,0x433e34, f.bark,f.stems,false);
-    for(let j=0;j<4;j++)f.add(f.nugget,f.leaf,[x+(R()-.5)*.77,y+h*.60+j*h*.18,z+(R()-.5)*.78],[h*.41,h*.39,h*.39],leaves[R()*leaves.length|0],R()*TAU,0,0,false);
-  }
-}
-

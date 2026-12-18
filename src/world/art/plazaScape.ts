@@ -34,9 +34,9 @@ function wornArrivalColumn(f:Fabrication,b:BoxSpec,a:Atmosphere) {
     f.block([x+.30+i*.28,y+.061+i*.036,z+.32+i*.141],[.41,.11+i*.061,.37],ochre[i],.12-.069*i);
   }
   let l:P=[x+.78,y+.28,z-.06];
-  perch(f,l,1.24);a.localLight([l[0],l[1]+.91,l[2]+.11],0xffb556,6.8,12.2,6.4);
+  perch(f,l,1.24);a.localLight([l[0],l[1]+.91,l[2]+.11],0xffb556,6.8,12.2,6.4,'close-stone');
   const high:P=[x-.09,y+h*.761,z+.53];
-  lantern(f,high,.77);a.localLight([high[0],high[1]+.38,high[2]+.19],0xffb64f,3.9,7.8,4.0);
+  lantern(f,high,.77);a.localLight([high[0],high[1]+.38,high[2]+.19],0xffb64f,3.9,7.8,4.0,'close-stone');
   for(let i=0;i<6;i++)vine(f,[x-.45+.138*i,y+h-.083*i,z+.58-(i%2)*.12],.99+(i%3)*.85,233+i);
 }
 
@@ -70,7 +70,12 @@ function crossingCanopy(f:Fabrication) {
     for(let k=0;k<n;k++){
       const a=R()*TAU,r=Math.sqrt(R())*(i<3?1.9:1.24),s=.25+.30*R();
       const q:P=[p[0]+Math.cos(a)*r+.86*R(),p[1]+.25+R()*.87,p[2]+Math.sin(a)*r];
-      f.add(f.foliage,f.leaf,q,[s*(i<3?2.60:1.67),s*.53,s*1.31],leaves[(i*2+k+R()*5|0)%leaves.length],R()*.7,0,0,true);
+      const shade=leaves[(i*2+k+R()*5|0)%leaves.length],angle=R()*.7;
+      // Natural gaps at the tapered crown admit actual sunlight to the paving.
+      // Keep small leaves on the lit tips without painting a light over the scene.
+      if(i>=3&&k%6===1)continue;
+      const tip=i>=2&&k%5===2;
+      f.add(f.foliage,f.leaf,q,[s*(i<3?2.60:1.56),s*.53,s*1.31],tip?'#778548':shade,angle,0,0,true);
       if(k%4===0&&i<4)vine(f,[q[0],q[1]-.19,q[2]],.67+R()*1.15,987+i*31+k);
     }
   }
@@ -211,8 +216,13 @@ export function buildPlazaLandscape(f:Fabrication, slabs:readonly WaterSpan[], o
     perch(f,[x,y,z],k);
     lawn(f,[x-.10,y,z-.14],.30+.11*k,28,318+i,1.03);
     mushrooms(f,[x+k*.43,y+.01,z+.1],454+i,i===4,k*.61);
-    if(i===0||i===2)atmosphere.localLight([x,y+.88,z],0xffc16e,10.3,15.2,5.4);
+    if(i===0)atmosphere.localLight([x,y+.88,z],0xffc16e,10.3,15.2,5.4);
   }
+  // Set an amber scale anchor on the existing east ornament bed. The farther
+  // waterside housing stays emissive; its light budget follows the new fixture.
+  const arrivalLamp:P=[2.78,.005,7.74];
+  perch(f,arrivalLamp,.91);
+  atmosphere.localLight([arrivalLamp[0]+.02,arrivalLamp[1]+.63,arrivalLamp[2]+.15],0xffc16e,8.0,13.7,5.1);
   // Water-worn fragments: keep the free corridor towards the western steps
   // clear, with only shallow relief near the edge of the approach.
   const R=random(40031);

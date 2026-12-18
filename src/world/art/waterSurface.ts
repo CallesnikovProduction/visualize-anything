@@ -105,24 +105,27 @@ void main(){
   float shoreline=smoothstep(.007,.55,bottom.g);
   float actualDepth=bottom.r*.27;
   float travel=actualDepth/max(.46,facing);
-  vec3 transmission=exp(-vec3(13.3,4.9,4.4)*travel);
-  vec3 visibleBed=mix(vec3(.071,.115,.086),vec3(.047,.116,.106),shoreline);
-  vec3 deep=mix(vec3(.005,.047,.053),vec3(.003,.022,.043),twilight*.75);
+  vec3 transmission=exp(-vec3(12.7,4.6,3.78)*travel);
+  vec3 visibleBed=mix(vec3(.069,.131,.110),vec3(.040,.131,.125),shoreline);
+  vec3 deep=mix(vec3(.004,.071,.088),vec3(.003,.026,.049),twilight*.75);
   vec3 body=(1.-transmission)*deep+visibleBed*transmission*(.61+.27*b.b);
-  vec2 reflectedUV=mirrorUv.xy/mirrorUv.w+slope*vec2(.047,.063)*(1.-.25*shoreline);
+  vec2 reflectedUV=mirrorUv.xy/mirrorUv.w+slope*vec2(.039,.057)*(1.-.25*shoreline);
   vec3 reflection=texture2D(tDiffuse,clamp(reflectedUV,vec2(.002),vec2(.998))).rgb;
-  reflection *= mix(vec3(.50,.73,.80),vec3(.50,.64,.81),twilight);
-  float reflectance=.11+.74*fresnel;
+  reflection *= mix(vec3(.54,.76,.85),vec3(.51,.66,.84),twilight);
+  float reflectance=.12+.77*fresnel;
   vec3 color=mix(body,reflection,reflectance);
-  float spec=pow(clamp(dot(normal,normalize(sunDirection+eye)),0.,1.),67.);
-  float grain=clamp(.24+a.b*.46+c.b*.63,0.,1.);
-  float glitter=spec*(floor(grain*5.)/5.)*(1.-twilight)*.62;
+  float specAlign=clamp(dot(normal,normalize(sunDirection+eye)),0.,1.);
+  float grain=clamp(.22+a.b*.45+c.b*.66,0.,1.);
+  float facets=floor(grain*7.)/7.;
+  float glitter=(pow(specAlign,83.)*.64+pow(specAlign,34.)*.15)*facets*pow(max(0.,1.-twilight),1.4);
   float rips=smoothstep(.015,.057,abs(a.b*.59+c.b*.41-b.b-.028));
   float caustics = (1.-rips) * (1.-shoreline) * transmission.g * (.017+.038*grain);
   float cyan=exp(-abs(p.x*.79))*smoothstep(-1.,1.,-p.y/5.)*(.029+b.b*.071);
-  float lantern=exp(-dot((p-vec2(-2.24,5.79))*vec2(.58,.42),(p-vec2(-2.24,5.79))*vec2(.58,.42)));
-  float fire=lantern * smoothstep(.51,.73,b.b*.67+c.b*.33) * (.028+.03*twilight);
-  color+=vec3(1.,.66,.26)*(glitter+fire)+vec3(.009,.28,.34)*cyan+vec3(.045,.32,.27)*caustics;
+  // Warm highlights follow the actual geometry in the same reflection target,
+  // not a painted lantern position on the water plane.
+  float ember=smoothstep(.035,.31,reflection.r-reflection.b*.94);
+  color+=reflection*(ember*facets*reflectance*.12);
+  color+=vec3(1.,.73,.40)*glitter+vec3(.010,.31,.40)*cyan+vec3(.046,.29,.32)*caustics;
   float cover=mix(.43,.97,clamp(shoreline*.36+actualDepth*3.09+fresnel*.95,0.,1.));
   gl_FragColor=vec4(color,cover);
   #include <tonemapping_fragment>
