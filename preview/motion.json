@@ -1,0 +1,18 @@
+{
+  "waterPatch": {
+    "rect": [
+      190,
+      450,
+      683,
+      669
+    ],
+    "times": [
+      24,
+      25.25
+    ],
+    "pixels": 107967,
+    "meanChannelDifference": 2.8152213176248297,
+    "fractionChannelMeanOver8": 0.09722415182416849
+  },
+  "note": "This is a matched image-motion sample, not a guarantee about every camera motion or target hardware."
+}

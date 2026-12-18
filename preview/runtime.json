@@ -1,0 +1,358 @@
+{
+  "errors": [],
+  "remote": [],
+  "stops": [
+    {
+      "stop": "left from spawn",
+      "feet": [
+        -6.22876353527668,
+        0,
+        10.7
+      ],
+      "level": "plaza",
+      "center": [
+        -6.22876353527668,
+        10.7
+      ],
+      "staticBuilds": 1
+    },
+    {
+      "stop": "west bank",
+      "feet": [
+        -6.299996484810483,
+        0,
+        3.211236464723303
+      ],
+      "level": "plaza",
+      "center": [
+        -6.299996484810483,
+        3.211236464723303
+      ],
+      "staticBuilds": 1
+    },
+    {
+      "stop": "west sanctuary",
+      "feet": [
+        -15.67876002008718,
+        0.48,
+        3.1400035151895005
+      ],
+      "level": "sanctuary",
+      "center": [
+        -15.67876002008718,
+        3.1400035151895005
+      ],
+      "staticBuilds": 1
+    }
+  ],
+  "profile": {
+    "off": {
+      "mapCpu": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "frameSubmit": [
+        5.7000000001862645,
+        6.300000000046566,
+        6.400000000139698,
+        9,
+        7.699999999953434,
+        7.7999999998137355,
+        5.5,
+        7.7999999998137355,
+        1.8999999999068677,
+        68.5,
+        22.9000000001397,
+        11.300000000046566,
+        5.099999999860302,
+        11,
+        2.699999999953434,
+        4.699999999953434,
+        2.0999999998603016,
+        4.2000000001862645,
+        1.5,
+        4.400000000139698,
+        4.100000000093132,
+        8.5,
+        12.300000000046566,
+        14.700000000186265
+      ],
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "gpuTimer": true,
+      "state": {
+        "renderer": {
+          "calls": 89,
+          "triangles": 479404,
+          "geometries": 58,
+          "textures": 17,
+          "mapper": "aces",
+          "gradePasses": 1,
+          "gradeColorBytes": 253368,
+          "width": 207,
+          "height": 153,
+          "cssWidth": 540,
+          "cssHeight": 400,
+          "devicePixelRatio": 1,
+          "cssPixelsPerSampleX": 2.608695652173913,
+          "cssPixelsPerSampleY": 2.6143790849673203
+        },
+        "map": {
+          "presentation": "hidden",
+          "levelId": "plaza",
+          "center": [
+            0,
+            10.7
+          ],
+          "note": "",
+          "targetId": null,
+          "settings": {
+            "enabled": false,
+            "size": "medium",
+            "zoom": 1.4,
+            "opacity": 1,
+            "orientation": "north",
+            "categories": [
+              "altar",
+              "station",
+              "portal",
+              "spawn",
+              "landmark",
+              "interactive",
+              "transition",
+              "custom",
+              "target"
+            ],
+            "labels": true,
+            "autoCenter": true
+          },
+          "staticBuilds": 0,
+          "dynamicDraws": 0,
+          "staticBytes": 0
+        }
+      },
+      "gpu": [],
+      "medianMapCpu": 0,
+      "medianFrameSubmit": 6.400000000139698
+    },
+    "on": {
+      "mapCpu": [
+        3.199999999953434,
+        0.2999999998137355,
+        0.20000000018626451,
+        1.8000000000465661,
+        0.19999999995343387,
+        0.19999999995343387,
+        1.3999999999068677,
+        0.30000000004656613,
+        0.09999999986030161,
+        0.8000000000465661,
+        0.4000000001396984,
+        0.6999999999534339,
+        0.19999999995343387,
+        0.20000000018626451,
+        0.10000000009313226,
+        1.3000000000465661,
+        0.10000000009313226,
+        1.0999999998603016,
+        0.19999999995343387,
+        0.30000000004656613,
+        0.5,
+        0.20000000018626451,
+        0.30000000004656613,
+        3.3999999999068677
+      ],
+      "frameSubmit": [
+        12.399999999906868,
+        5.2000000001862645,
+        5.100000000093132,
+        4.199999999953434,
+        9,
+        2.199999999953434,
+        6.800000000046566,
+        10.800000000046566,
+        7.300000000046566,
+        4.599999999860302,
+        5.600000000093132,
+        4,
+        7.5,
+        6.600000000093132,
+        8.599999999860302,
+        10,
+        3.5,
+        5.599999999860302,
+        6.800000000046566,
+        2.699999999953434,
+        7.900000000139698,
+        5,
+        11.300000000046566,
+        11.699999999953434
+      ],
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "gpuTimer": true,
+      "state": {
+        "renderer": {
+          "calls": 83,
+          "triangles": 479156,
+          "geometries": 59,
+          "textures": 17,
+          "mapper": "aces",
+          "gradePasses": 1,
+          "gradeColorBytes": 253368,
+          "width": 207,
+          "height": 153,
+          "cssWidth": 540,
+          "cssHeight": 400,
+          "devicePixelRatio": 1,
+          "cssPixelsPerSampleX": 2.608695652173913,
+          "cssPixelsPerSampleY": 2.6143790849673203
+        },
+        "map": {
+          "presentation": "play",
+          "levelId": "plaza",
+          "center": [
+            0,
+            10.7
+          ],
+          "note": "",
+          "targetId": null,
+          "settings": {
+            "enabled": true,
+            "size": "medium",
+            "zoom": 1.4,
+            "opacity": 1,
+            "orientation": "north",
+            "categories": [
+              "altar",
+              "station",
+              "portal",
+              "spawn",
+              "landmark",
+              "interactive",
+              "transition",
+              "custom",
+              "target"
+            ],
+            "labels": true,
+            "autoCenter": true
+          },
+          "staticBuilds": 1,
+          "dynamicDraws": 29,
+          "staticBytes": 642160
+        }
+      },
+      "gpu": [
+        3509.320401,
+        1119.424962,
+        3295.931149,
+        1030.852177
+      ],
+      "medianMapCpu": 0.30000000004656613,
+      "medianFrameSubmit": 6.800000000046566
+    }
+  },
+  "art": {
+    "daylight": {
+      "sky": [
+        82,
+        155,
+        199
+      ],
+      "water": [
+        18,
+        83,
+        99
+      ]
+    },
+    "twilight": {
+      "sky": [
+        74,
+        96,
+        147
+      ],
+      "water": [
+        18,
+        83,
+        99
+      ]
+    },
+    "sunset": {
+      "sky": [
+        189,
+        135,
+        159
+      ],
+      "water": [
+        18,
+        83,
+        99
+      ]
+    },
+    "night": {
+      "sky": [
+        48,
+        73,
+        129
+      ],
+      "water": [
+        18,
+        83,
+        99
+      ]
+    }
+  },
+  "lookResources": {
+    "daylight": {
+      "geometries": 60,
+      "textures": 17,
+      "gradeColorBytes": 794808,
+      "gradePasses": 1
+    },
+    "twilight": {
+      "geometries": 60,
+      "textures": 17,
+      "gradeColorBytes": 794808,
+      "gradePasses": 1
+    },
+    "sunset": {
+      "geometries": 60,
+      "textures": 17,
+      "gradeColorBytes": 794808,
+      "gradePasses": 1
+    },
+    "night": {
+      "geometries": 60,
+      "textures": 17,
+      "gradeColorBytes": 794808,
+      "gradePasses": 1
+    }
+  },
+  "status": "failed",
+  "failure": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n89 !== 83\n\n    at file:///workspace/scratch/938ac9aac07e/visualize-anything-cinematic-environment/scripts/minimap-check.mjs:268:10",
+  "assessment": {
+    "functional": "Passed native H, settings, all atmosphere palettes and constant resource counts, real west route, City, mobile and persistence.",
+    "optionalOverlayBenchmark": "Discarded as an isolated comparison: WebGL draw counts differed (89 vs 83), so the measured timings are not comparable. Raw data below is retained for reproducibility.",
+    "wholeSceneBenchmark": "Valid bounded software comparison is provided in render.json."
+  }
+}

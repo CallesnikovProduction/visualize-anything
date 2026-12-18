@@ -1,0 +1,33 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visualize Anything | Киносвет островов</title>
+<style>
+body{margin:30px auto;max-width:1360px;padding:0 16px;color:#eef2e8;background:#0c1722;font:16px/1.5 system-ui,sans-serif}
+h1,h2{color:#ffe4b0}img{width:100%;height:auto;display:block;border:1px solid #537480}figure{margin:0}figcaption{padding:6px 0 16px;color:#c5d9db}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}a{color:#9cf4ec}
+@media(max-width:650px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+<h1>Киносвет островов</h1>
+<p>Сравнения из Chromium. В каждой паре неизменны камера, поле зрения, исходный масштаб растра, качество и время 24 с. Снимки не являются рисунками или макетами.</p>
+<h2>До и после</h2>
+<div class="pair"><figure><img src="Day-Before.png"><figcaption>Прежняя сцена.</figcaption></figure><figure><img src="Day-After.png"><figcaption>Перестроенный дневной свет, глубина планов и бирюзовый пруд.</figcaption></figure></div>
+<h2>Четыре режима освещения</h2>
+<div class="pair">
+<figure><img src="Day-After.png"><figcaption>День: золотой свет и холодная зелень.</figcaption></figure>
+<figure><img src="Sunset.png"><figcaption>Закат: персиковые облака, янтарное солнце и фиолетовая тень.</figcaption></figure>
+<figure><img src="Twilight.png"><figcaption>Сумерки: сиреневое небо и локальный свет.</figcaption></figure>
+<figure><img src="Night.png"><figcaption>Ночь: глубокая синева, читаемая арка и тёплые фонари.</figcaption></figure>
+</div>
+<h2>ACES и AgX</h2>
+<div class="pair"><figure><img src="Day-Before.png"><figcaption>ACES Filmic, прежняя сцена; экспозиция 1.12.</figcaption></figure><figure><img src="Day-AgX.png"><figcaption>AgX, та же камера и экспозиция. Светлее часть теней, но слабее различие тёплого и холодного.</figcaption></figure></div>
+<h2>Дальний архипелаг, поворот вокруг старта</h2>
+<div class="pair">
+<figure><img src="Before-Y90.png"><figcaption>+90° до.</figcaption></figure><figure><img src="After-Y90.png"><figcaption>+90° после: отдельный силуэт слева от западного святилища.</figcaption></figure>
+<figure><img src="Before-Y180.png"><figcaption>+180° до.</figcaption></figure><figure><img src="After-Y180.png"><figcaption>+180° после: низкий остров и каменные осколки под облаками.</figcaption></figure>
+<figure><img src="Before-Y270.png"><figcaption>+270° до.</figcaption></figure><figure><img src="After-Y270.png"><figcaption>+270° после: возвышенная терраса и каскады.</figcaption></figure>
+</div>
+<h2>Миникарта и чистый кадр</h2>
+<div class="pair"><figure><img src="Map-Day.png"><figcaption>Дневная картографическая палитра.</figcaption></figure>
+<figure><img src="Map-Night.png"><figcaption>Ночная палитра. Фоновые острова не навигационные.</figcaption></figure></div>
+<figure><img src="World-Only.png"><figcaption>В игровом режиме, после нажатия H. Курсор остался захвачен, движение работает.</figcaption></figure>
+<p><a href="baseline.json">Исходная статистика и A/B</a> · <a href="render.json">Итоговые камеры и измерения</a> · <a href="runtime.json">Функциональная проверка и карта</a></p>
+</html>

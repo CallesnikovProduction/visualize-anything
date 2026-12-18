@@ -1,0 +1,10 @@
+Visualize Anything | Cinematic Environment Refinement
+Source commit: 9c88a3be35bc6ea646d9affcd8b31e45b85cdfca
+
+Offline: Node.js 22.12+ or 24+, no npm install for the included dist.
+Windows: Start.cmd. Linux/macOS: sh start.sh.
+Open preview/index.html for real before/after, four modes and four directions.
+Settings and the HUD offer four times of day. M opens the map; H hides the HUD without stopping movement.
+Editable source: npm ci and npm run build to regenerate the offline build.
+No private original images, node_modules, or Git metadata.
+Desktop movement uses keyboard and mouse; mobile QA covers the responsive atlas. Software measurements are not hardware FPS.
