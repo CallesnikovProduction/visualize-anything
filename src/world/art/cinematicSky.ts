@@ -34,14 +34,16 @@ float starRandom(vec2 p){
   q+=dot(q,q.yzx+19.19);
   return fract((q.x+q.y)*q.z);
 }
-vec3 twilightSky(vec3 ray){
+vec3 twilightSky(vec3 ray,float nocturne){
   // World angular coordinates, never a screen decal. Longitude is periodic.
   vec2 angles=vec2(atan(ray.x,-ray.z)*.159154943,ray.y);
   vec2 sky=floor(angles*vec2(1750.,620.))/vec2(1750.,620.);
   float low=smoothstep(-.19,.34,sky.y);
-  vec3 pigment=mix(vec3(.075,.099,.200),vec3(.008,.012,.048),low);
+  vec3 bottom=mix(vec3(.075,.099,.200),vec3(.017,.038,.114),nocturne);
+  vec3 top=mix(vec3(.008,.012,.048),vec3(.0025,.005,.026),nocturne);
+  vec3 pigment=mix(bottom,top,low);
   float softness=exp(-abs(sky.y+.018)*9.5);
-  pigment+=vec3(.034,.048,.094)*softness;
+  pigment+=mix(vec3(.034,.048,.094),vec3(.011,.024,.070),nocturne)*softness;
   vec3 n=texture2D(cloudField,vec2(4.*sky.x,.86*sky.y)+vec2(.37+skyTime*.00035,.61)).rgb;
   vec3 m=texture2D(cloudField,vec2(7.*sky.x,1.65*sky.y)+vec2(.72-skyTime*.00028,.12)).rgb;
   float belt=.17+.075*sin(17.4*sky.x+.8)+.062*sin(34.3*sky.x-1.71);
@@ -50,16 +52,16 @@ vec3 twilightSky(vec3 ray){
   float bank=smoothstep(.405,.668,filament+(coverage-.46)*.27)*smoothstep(-.14,.10,sky.y);
   float rim=smoothstep(.36,.57,n.r+.17*(m.g-.5))*pow(max(0.,1.-bank),.73);
   float orchid=exp(-pow((sky.x-.064)*10.4,2.)-pow((sky.y-.30)*3.3,2.));
-  pigment=mix(pigment,vec3(.044,.045,.130),bank*.74);
-  pigment+=vec3(.127,.055,.215)*rim*coverage*(.53+.73*orchid);
+  pigment=mix(pigment,mix(vec3(.044,.045,.130),vec3(.009,.019,.066),nocturne),bank*.74);
+  pigment+=mix(vec3(.127,.055,.215),vec3(.018,.046,.123),nocturne)*rim*coverage*(.53+.73*orchid);
   float edge=smoothstep(.52,.75,m.g*.39+n.g*.36+coverage*.25);
-  pigment+=vec3(.167,.073,.252)*edge*bank*orchid;
+  pigment+=mix(vec3(.167,.073,.252),vec3(.026,.071,.145),nocturne)*edge*bank*orchid;
   // Broken distant wisps share the two cloud samples. They keep the abyss
   // behind the island silhouettes from reading as a flat blue backdrop.
   float skirt=.016+.040*sin(sky.x*31.+.91)+.023*sin(sky.x*73.);
   float fogBand=exp2(-18.*abs(sky.y-skirt));
   float wisp=smoothstep(.39,.67,m.r*.52+n.g*.31+m.g*.17);
-  pigment+=vec3(.036,.035,.089)*fogBand*wisp;
+  pigment+=mix(vec3(.036,.035,.089),vec3(.014,.027,.069),nocturne)*fogBand*wisp;
   // Stable sparse points of more than one angular size, occluded by the cloud bank.
   vec2 cells=angles*vec2(514.,218.);
   vec2 index=floor(cells);
@@ -67,9 +69,9 @@ vec3 twilightSky(vec3 ray){
   vec2 delta=fract(cells)-vec2(.20+.60*jitter,.20+.60*fract(jitter*13.31));
   delta.x*=2.18; // Angular cell dimensions differ along longitude and latitude.
   float sharp=dot(delta,delta);
-  float pin=(1.-smoothstep(.005,.044,sharp))*smoothstep(.953,.985,h);
+  float pin=(1.-smoothstep(.005,.044,sharp))*smoothstep(.953-.012*nocturne,.985,h);
   float giant=step(.997,h)*(1.-smoothstep(.022,.20,sharp));
-  float glints=(pin*.43+giant*.29)*smoothstep(.09,.25,angles.y)*(1.-.86*bank);
+  float glints=(pin*(.43+.13*nocturne)+giant*(.29+.11*nocturne))*smoothstep(.09,.25,angles.y)*(1.-.86*bank);
   pigment+=mix(vec3(.54,.70,1.),vec3(1.,.55,.85),jitter)*glints;
   return pigment;
 }`;
