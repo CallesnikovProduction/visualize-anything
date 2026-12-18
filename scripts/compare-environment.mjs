@@ -14,9 +14,10 @@ try {
   page.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon'))errors.push(e.text())})
   page.on('request',r=>{const u=new URL(r.url());if(/^https?:$/.test(u.protocol)&&u.origin!==origin)remote.push(u.href)})
   const cdp=await page.context().newCDPSession(page)
-  for(const [name,pose,atmosphere] of [
+  for(const [name,pose,atmosphere,seconds=24] of [
     ['floor-day','floor-inspection','daylight'],['arrival-day','arrival','daylight'],['water-day','water','daylight'],
     ['arrival-twilight','arrival','twilight'],['west-twilight','west-route','twilight'],
+    ['water-motion','water','daylight',25.25],
   ]){
     const did=await page.evaluate(data=>{try{localStorage.setItem('visualize-anything.preferences.1',JSON.stringify(data));return true}catch{return false}}, {atmosphere,quality:'balanced'})
     if(!did) {
@@ -25,7 +26,7 @@ try {
     }
     await page.goto(origin+'/?qa=1')
     await page.waitForFunction(()=>window.__visualizeQA?.snapshot().ready,null,{timeout:55_000})
-    const webgl=await page.evaluate(pose=>window.__visualizeQA.capture(pose,24,false),pose)
+    const webgl=await page.evaluate(({pose,seconds})=>window.__visualizeQA.capture(pose,seconds,false),{pose,seconds})
     assert.ok(webgl.startsWith('data:image/png;base64,'),name)
     const info=await page.evaluate(()=>{
       document.querySelector('#hud').style.visibility='hidden'
@@ -38,7 +39,7 @@ try {
     })
     const snap=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true})
     await writeFile(join(out,name+'.png'),Buffer.from(snap.data,'base64'))
-    shots.push({name,pose,seconds:24,viewport:page.viewportSize(),...info})
+    shots.push({name,pose,seconds,viewport:page.viewportSize(),...info})
     console.log(label,name,info.webgl.calls,info.webgl.triangles)
   }
   await writeFile(join(out,'art-facts.json'),JSON.stringify({label,shots,errors,remote},null,2)+'\n')

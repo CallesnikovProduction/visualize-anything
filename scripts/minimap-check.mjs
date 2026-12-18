@@ -8,8 +8,12 @@ const out=resolve(process.argv[2]??'test-results/minimap')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 const results={errors:[],remote:[],stops:[],profile:{},art:{}}
 const pixelInk=page=>page.locator('[data-map-panel=compact] canvas').evaluate(c=>{
-  const x=c.getContext('2d'), first=(fx,fy)=>Array.from(x.getImageData(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1).data)
-  return {sky:first(.49,.77),water:first(.49,.25)}
+  const x=c.getContext('2d')
+  const median=(fx,fy)=>{
+    const p=x.getImageData(Math.floor(c.width*fx)-2,Math.floor(c.height*fy)-2,5,5).data
+    return [0,1,2].map(channel=>Array.from({length:25},(_,i)=>p[i*4+channel]).sort((a,b)=>a-b)[12])
+  }
+  return {sky:median(.49,.77),water:median(.55,.32)}
 })
 await mkdir(out,{recursive:true})
 
