@@ -117,7 +117,7 @@ export class Atmosphere {
     // A lantern with masonry close behind remains luminous, but its spill has
     // less range and energy; the foreground does not need a global exposure fix.
     const enclosed=fixture==='close-stone';
-    if(enclosed){day*=.48;evening*=.66;range*=.77}
+    if(enclosed){day*=.48;evening*=.50;range*=.77}
     const light=new T.PointLight(color,day,range,2);light.position.set(...p);
     const c=light.color, warmth = T.MathUtils.smoothstep(c.r-c.b,.12,.56);
     const phase= p[0]*.613+p[2]*.391;
