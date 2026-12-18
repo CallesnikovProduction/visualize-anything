@@ -27,8 +27,14 @@ function pavingMaterial(): T.MeshStandardMaterial {
       float poolShape = length((wetCell-vec2(.07,-.09))*vec2(.83,1.19));
       poolShape += .09*sin(wetCell.x*19.+wetCell.y*14.)+.07*px.r;
       float pooled = floorUp * vTile.w * (1.-smoothstep(.27,.43,poolShape));
-      float soak = vTile.x*(.42+.39*px.b)+pooled*.57;
-      diffuseColor.rgb *= mix(vec3(1.),vec3(.62,.75,.81),min(1.,soak));
+      float soak = vTile.x*(.44+.46*px.b)+pooled*.70;
+      float rim = smoothstep(.54,.96,max(abs(vTile.y),abs(vTile.z)))*floorUp;
+      // Lichen and mineral pits break up the individual block, not the whole walkway.
+      float patch = rim * smoothstep(.47,.73,px.g) * (.32+.50*vTile.x);
+      float pit = (1.-smoothstep(.26,.49,px.r))*floorUp;
+      vec3 mineral = mix(vec3(1.),vec3(.72,.81,.87),pit*(.22+.21*rim+.20*vTile.x));
+      diffuseColor.rgb *= mineral*mix(vec3(1.),vec3(.58,.73,.82),min(1.,soak));
+      diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.68,.83,.59),patch*.46);
       // A small broad cool-sky tint in a damp depression, not a second scene render.
       diffuseColor.rgb += vec3(.024,.045,.059)*pooled*floorUp;
     `).replace('#include <metalnessmap_fragment>', `
@@ -95,7 +101,7 @@ class PavingBatch {
   }
 }
 
-function layJointDetail(f: Fabrication, tile: Flagstone, floorY: number, r: () => number): void {
+function layJointDetail(f: Fabrication, tile: Flagstone, floorY: number, r: () => number, arrivalEdge: boolean): void {
   if (Math.min(...tile.size) < .47) return
   const edge = tile.outline[2]
   const tight = r()
@@ -108,6 +114,14 @@ function layJointDetail(f: Fabrication, tile: Flagstone, floorY: number, r: () =
       const lift = .018 + r() * .037
       f.add(f.box, f.leaf, [x, floorY - .013 + lift * .34, z], [.045 + r() * .06, lift, .049 + r() * .072],
         green, r() * 3.14, (r() - .5) * .24, 0, false)
+    }
+    // A few shoots rooted in side joints, not an all-over grass outline.
+    if (arrivalEdge && tight < .21) {
+      for (let i = 0; i < 2; i++) {
+        const lift = .037 + r() * .031
+        f.add(f.box, f.leaf, [edge[0] - .066 + i*.061, floorY + lift * .22, edge[1] - .053],
+          [.026 + r() * .023, lift, .027], green, r() * 2.4, (r() - .5) * .58, .15, false)
+      }
     }
   }
   const [x, z] = tile.center
@@ -142,7 +156,7 @@ export function buildFlagstonePaving(f: Fabrication, walkables: readonly BoxSpec
     const r = random(seed + 351)
     for (const tile of planFlagstones(box, sections, seed)) {
       batch.append(tile, top)
-      layJointDetail(f, tile, top, r)
+      layJointDetail(f, tile, top, r, box.id === 'arrival' && Math.abs(tile.center[0] - x) > 1.35)
     }
   }
   const mesh = batch.mesh()
