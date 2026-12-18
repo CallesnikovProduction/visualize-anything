@@ -7,7 +7,7 @@ export type {WaterSpan} from './waterSurface';
 import * as T from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {random,TAU} from './fabrication';
-import {layeredFog} from './depthHaze';
+import {layeredFog} from './depthHaze.ts';
 import type {Fabrication} from './fabrication';
 
 function reflectSurface(anchor:P,width:number,depth:number,sections?:readonly WaterSpan[]) {

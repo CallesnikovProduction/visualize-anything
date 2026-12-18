@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {layeredFog} from './depthHaze';
+import {layeredFog} from './depthHaze.ts';
 
 export type SurfaceKind = 'stone' | 'loam' | 'bark' | 'foliage' | 'fungus' | 'cliff';
 
