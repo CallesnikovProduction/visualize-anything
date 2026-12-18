@@ -222,7 +222,7 @@ export function buildPlazaLandscape(f:Fabrication, slabs:readonly WaterSpan[], o
   // waterside housing stays emissive; its light budget follows the new fixture.
   const arrivalLamp:P=[2.78,.005,7.74];
   perch(f,arrivalLamp,.91);
-  atmosphere.localLight([arrivalLamp[0]+.02,arrivalLamp[1]+.63,arrivalLamp[2]+.15],0xffc16e,10.3,15.2,5.4);
+  atmosphere.localLight([arrivalLamp[0]+.02,arrivalLamp[1]+.63,arrivalLamp[2]+.15],0xffc16e,8.0,13.7,5.1);
   // Water-worn fragments: keep the free corridor towards the western steps
   // clear, with only shallow relief near the edge of the approach.
   const R=random(40031);
