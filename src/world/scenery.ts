@@ -24,7 +24,7 @@ export const skyShelves: readonly SkyShelf[] = [
   {id:'lower-east-shelf',position:[29,4.6,2],radii:[6.78,4.18],depth:6.45,yaw:.48,profile:'shelf',seed:386,grove:9,ruin:'frame',falls:1,detail:'middle'},
   {id:'lower-north-east-scree',position:[20,-2.87,-13],radii:[4.84,3.94],depth:7.31,yaw:.87,profile:'cleft',seed:387,grove:6,ruin:'none',falls:0,detail:'middle'},
   // Fill the actual rear gap and silhouette intervals without building a repeated radial ring.
-  {id:'broken-west-crown',position:[-41.3,11.7,-1.8],radii:[8.20,6.44],depth:10.84,yaw:.93,profile:'cleft',seed:47119,grove:15,ruin:'frame',falls:1,detail:'middle'},
+  {id:'broken-west-crown',position:[-38.7,12.6,26.4],radii:[8.20,6.44],depth:10.84,yaw:.93,profile:'cleft',seed:47119,grove:15,ruin:'frame',falls:1,detail:'middle'},
   {id:'southern-double-root',position:[6.5,-7.2,49],radii:[9.97,5.71],depth:9.31,yaw:-.64,profile:'split',seed:29140,grove:12,ruin:'none',falls:1,detail:'middle'},
   {id:'upper-south-east-terrace',position:[40.2,17.2,34],radii:[7.41,5.91],depth:14.22,yaw:-.82,profile:'terraced',seed:74305,grove:13,ruin:'sanctum',falls:2,detail:'middle'},
   {id:'west-chip',position:[-36.2,6.14,5.4],radii:[1.77,.98],depth:3.08,yaw:-.41,profile:'needle',seed:37244,grove:0,ruin:'none',falls:0,detail:'fragment'},

@@ -13,7 +13,7 @@ test('the expanded horizon has dissimilar shelves above and below the camera, ac
   const [x, y, z] = worldLayout.spawn.position
   const bearings = majors.map(({position:[px,,pz]}) => (Math.atan2(px-x,z-pz)*180/Math.PI+360)%360)
   assert.ok(bearings.some(a => a > 120 && a < 200))
-  assert.ok(bearings.some(a => a > 260 && a < 315))
+  assert.ok(bearings.some(a => a > 230 && a < 260))
   assert.ok(bearings.some(a => a > 95 && a < 145))
   assert.ok(majors.some(island => island.position[1] < y - 4))
   assert.ok(majors.some(island => island.position[1] > y + 13))
