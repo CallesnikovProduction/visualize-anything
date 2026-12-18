@@ -64,7 +64,10 @@ export class SceneGrade {
   readonly #curve=new T.Vector4()
   readonly #chroma=new T.Vector3()
 
-  constructor(readonly renderer:T.WebGLRenderer){
+  readonly renderer:T.WebGLRenderer
+
+  constructor(renderer:T.WebGLRenderer){
+    this.renderer=renderer
     if(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')){
       this.#target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,format:T.RGBAFormat,
         colorSpace:T.LinearSRGBColorSpace,depthBuffer:true,stencilBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter,
