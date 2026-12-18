@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {layeredFog} from './depthHaze';
 
 export type SurfaceKind = 'stone' | 'loam' | 'bark' | 'foliage' | 'fungus' | 'cliff';
 
@@ -141,7 +142,7 @@ export function pixelMaterial(kind: SurfaceKind, params: T.MeshStandardMaterialP
   const m = new T.MeshStandardMaterial({ roughness: spec.roughness, ...params });
   m.name = `Arcane surface / ${kind}`;
   m.userData.pixelSurfaceTexture = data;
-  m.customProgramCacheKey = () => 'arcane-grid-mat-v2';
+  m.customProgramCacheKey = () => 'arcane-grid-mat-v3';
   m.onBeforeCompile = shader => {
     shader.uniforms.surMask = { value: data };
     shader.uniforms.surFrequency = { value: spec.texels / SIZE };
@@ -177,7 +178,8 @@ export function pixelMaterial(kind: SurfaceKind, params: T.MeshStandardMaterialP
       .replace('#include <roughnessmap_fragment>', `
         #include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+(.5-px.r)*.109-wet*.49,.42,1.0);
-      `);
+      `)
+      .replace('#include <fog_fragment>', layeredFog('vSurWorld.y'));
   };
   return m;
 }

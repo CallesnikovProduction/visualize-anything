@@ -7,6 +7,7 @@ export type {WaterSpan} from './waterSurface';
 import * as T from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {random,TAU} from './fabrication';
+import {layeredFog} from './depthHaze';
 import type {Fabrication} from './fabrication';
 
 function reflectSurface(anchor:P,width:number,depth:number,sections?:readonly WaterSpan[]) {
@@ -38,14 +39,16 @@ const waterShader={
 
 const fallsVertex=String.raw`
 varying vec2 v;
+varying float fallElevation;
 #include <fog_pars_vertex>
 void main(){
   v=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+  fallElevation=(modelMatrix*vec4(position,1.)).y;
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
 }`;
 const fallsFragment=String.raw`
-uniform float clock; uniform float twilight; uniform float gain; varying vec2 v;
+uniform float clock; uniform float twilight; uniform float gain; varying vec2 v; varying float fallElevation;
 #include <fog_pars_fragment>
 float rand2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
@@ -63,7 +66,7 @@ void main(){
   gl_FragColor=vec4(pigment*(.94+.06*twilight)*gain,coverage);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  #include <fog_fragment>
+  ${layeredFog('fallElevation')}
 }`;
 
 export class Waterworks {
