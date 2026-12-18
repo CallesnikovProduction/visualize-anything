@@ -1,5 +1,7 @@
 import * as Three from 'three'
-import type { Viewpoint } from '../../core/contracts'
+import type { AtmosphereMode, Viewpoint } from '../../core/contracts'
+import { SceneGrade } from './SceneGrade.ts'
+import type { ToneMapper } from './gradeProfiles'
 
 export type RenderQuality = 'low' | 'balanced' | 'high'
 
@@ -44,6 +46,8 @@ export class ViewportRenderer {
   readonly camera = new Three.PerspectiveCamera(66, 1, .055, 180)
   readonly scene = new Three.Scene()
   readonly context: Three.WebGLRenderer
+  readonly #grade:SceneGrade
+  #submitted={calls:0,triangles:0}
   readonly #viewport: HTMLElement
   readonly #resize: ResizeObserver
   readonly #events = new AbortController()
@@ -58,9 +62,8 @@ export class ViewportRenderer {
     const gl = this.context.getContext()
     const available = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array
     this.#limits = [available[0], available[1]]
-    this.context.toneMapping = Three.ACESFilmicToneMapping
-    this.context.toneMappingExposure = 1.12
     this.context.outputColorSpace = Three.SRGBColorSpace
+    this.#grade=new SceneGrade(this.context)
     this.context.shadowMap.type = Three.PCFShadowMap
     this.context.shadowMap.enabled = true
     this.context.domElement.setAttribute('aria-label', 'Интерактивная трёхмерная сцена')
@@ -78,6 +81,10 @@ export class ViewportRenderer {
     this.resize()
   }
 
+  setAtmosphere(mode:AtmosphereMode):void {this.#grade.setMode(mode)}
+  updateLook(dt:number):void {this.#grade.update(dt)}
+  qaToneMapper(mode:ToneMapper):void {this.#grade.setMapper(mode)}
+
   resize(): void {
     const viewport = this.#viewport
     const grid = viewportGrid(viewport.clientWidth, viewport.clientHeight, window.devicePixelRatio, this.#quality, this.#limits)
@@ -88,18 +95,19 @@ export class ViewportRenderer {
     if (canvas.width !== grid.width || canvas.height !== grid.height) {
       this.context.setDrawingBufferSize(grid.width, grid.height, 1)
     }
+    this.#grade.resize(grid.width,grid.height)
   }
 
   draw(view: Viewpoint): void {
     this.camera.position.set(...view.position)
     this.camera.rotation.set(view.pitch, view.yaw, 0, 'YXZ')
-    this.context.render(this.scene, this.camera)
+    this.#submitted=this.#grade.draw(this.scene,this.camera)
   }
 
   diagnostics() {
     const info = this.context.info
     return {
-      calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
+      ...this.#submitted, geometries: info.memory.geometries, textures: info.memory.textures, ...this.#grade.diagnostics(),
       ...this.#grid,
     }
   }
@@ -107,6 +115,7 @@ export class ViewportRenderer {
   dispose(): void {
     this.#events.abort()
     this.#resize.disconnect()
+    this.#grade.dispose()
     this.context.dispose()
     this.context.domElement.remove()
   }

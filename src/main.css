@@ -93,9 +93,11 @@ kbd {
   display: block; color: var(--paper); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 650 clamp(.85rem,1.25vw,1.13rem)/1.18 var(--serif);
 }
-.mode-toggle .mode-sun { display: none; }
-.mode-toggle[aria-pressed="false"] .mode-moon { display: none; }
-.mode-toggle[aria-pressed="false"] .mode-sun { display: block; color: #ffe2a0; }
+.mode-toggle svg { display:none; }
+#app[data-atmosphere="daylight"] .mode-sun { display:block; color:#ffe2a0; }
+#app[data-atmosphere="sunset"] .mode-sunset { display:block; color:#ffb986; }
+#app[data-atmosphere="twilight"] .mode-moon { display:block; color:#adccf8; }
+#app[data-atmosphere="night"] .mode-night { display:block; color:#b8c9ff; }
 .keys {
   display: flex; justify-content: center; align-items: center; flex-wrap: nowrap;
   padding: 0; margin: 0; list-style: none; gap: clamp(.44rem,1.12vw,1.3rem);
@@ -347,7 +349,7 @@ select {
 .location { padding: .34rem .66rem; border-left: 3px solid #a19e7b; }
 .location small { color: #c1cbbe; }
 .mode-toggle { gap: .46rem; min-width: 38px; padding: .34rem .68rem; }
-.mode-toggle :is(.mode-moon,.mode-sun) { width: 14px; height: 14px; }
+.mode-toggle :is(.mode-moon,.mode-sun,.mode-sunset,.mode-night) { width: 14px; height: 14px; }
 .hud-mode { padding-block: .5rem; }
 #app[data-panel="none"] .brand-rune { width: clamp(23px,2.2vw,35px); height: clamp(23px,2.2vw,35px); filter: none; }
 #app[data-panel="none"] .wordmark { font-size: clamp(.64rem,.86vw,.84rem); }

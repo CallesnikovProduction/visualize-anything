@@ -188,7 +188,18 @@ try {
   assert.notDeepEqual(results.art.daylight.sky,results.art.twilight.sky)
   assert.notDeepEqual(results.art.daylight.sky,results.art.daylight.water)
   assert.notDeepEqual(results.art.twilight.sky,results.art.twilight.water)
-  console.log('actual twilight and off-screen West target captured')
+  for(const mode of ['sunset','night']){
+    await b.page.keyboard.press('Escape')
+    await b.until(s=>!s.locked&&s.panel==='settings')
+    await b.page.locator('#atmosphere').selectOption(mode)
+    await b.page.evaluate(()=>window.__visualizeQA.capture('arrival',24,true))
+    await b.click('#resume')
+    await b.until(s=>s.locked&&s.atmosphere===mode&&s.minimap.presentation==='play')
+    results.art[mode]=await pixelInk(b.page)
+    await b.capture(mode==='sunset'?'Minimap-Sunset':'Minimap-Night')
+  }
+  assert.equal(new Set(Object.values(results.art).map(item=>item.sky.join(','))).size,4)
+  console.log('four actual atmospheric palettes, off-screen West target captured')
   await b.page.setViewportSize({width:536,height:395})
   const path=[
     ['KeyA',0,-5.68,-1,'left from spawn'],
@@ -222,6 +233,7 @@ try {
   await phone.page.locator('#map-size').selectOption('large')
   await phone.page.locator('#map-enabled').uncheck()
   await phone.page.locator('#map-orientation').selectOption('heading')
+  await phone.page.locator('#atmosphere').selectOption('night')
   await phone.page.locator('#open-map').scrollIntoViewIfNeeded()
   await phone.click('#open-map')
   await phone.until(s=>!s.locked&&s.minimap.presentation==='full')
@@ -233,7 +245,9 @@ try {
   assert.equal(await phone.page.locator(':focus').getAttribute('id'),'open-map')
   await phone.page.reload()
   await phone.until(s=>s.ready)
-  const saved=(await phone.snapshot()).minimap.settings
+  const stored=await phone.snapshot()
+  assert.equal(stored.atmosphere,'night')
+  const saved=stored.minimap.settings
   assert.equal(saved.size,'large');assert.equal(saved.orientation,'heading');assert.equal(saved.enabled,false)
   await phone.click('#enter')
   await phone.until(s=>s.locked&&s.minimap.presentation==='hidden')

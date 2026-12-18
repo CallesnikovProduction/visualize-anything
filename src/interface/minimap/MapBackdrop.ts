@@ -12,7 +12,17 @@ const twilight={
   wisps:'#6976a3',shadow:'#63759e',cloud:'#90a1c0',highlight:'#adb3cf',
   stone:'#52668f',canopy:'#647f9d',falls:'#7494ba',
 }
-const palette=(mode:AtmosphereMode)=>mode==='daylight'?day:twilight
+const sunset={
+  sky:['#775b8a','#946792','#aa799e','#bd879f','#ce9aa4'],
+  wisps:'#cba0b9',shadow:'#c294b2',cloud:'#e7b9bd',highlight:'#f2d6bb',
+  stone:'#896e97',canopy:'#a58aa9',falls:'#b3c1d4',
+}
+const night={
+  sky:['#16284e','#213463','#283e72','#304981','#3b5790'],
+  wisps:'#53669a',shadow:'#4b6294',cloud:'#667dae',highlight:'#8091b8',
+  stone:'#364e7f',canopy:'#49638a',falls:'#697fb0',
+}
+const modes={daylight:day,sunset,twilight,night}
 const clouds=[
   [.15,.29,.136],[.85,.32,.136],[.08,.77,.157],[.40,.89,.18],[.73,.78,.155],[1.03,.72,.17],
   [.58,.12,.09],[.19,.57,.11],[.95,.95,.16],
@@ -39,7 +49,7 @@ export class MapBackdrop {
   readonly #layers=new Map<string,HTMLCanvasElement>()
 
   paint(ctx:CanvasRenderingContext2D,width:number,height:number,mode:AtmosphereMode,view:MapProjection,circular:boolean):void {
-    const key=mode+'|'+width+'|'+height, tones=palette(mode)
+    const key=mode+'|'+width+'|'+height, tones=modes[mode]
     let tile=this.#layers.get(key)
     if(!tile){
       tile=document.createElement('canvas');tile.width=width;tile.height=height

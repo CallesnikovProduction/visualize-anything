@@ -1,3 +1,4 @@
+import { isAtmosphereMode } from '../core/contracts.ts'
 import type { AtmosphereMode } from '../core/contracts'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
 import { defaultMapPreferences, sanitizeMinimapPreferences } from '../minimap/MinimapPreferences.ts'
@@ -22,7 +23,7 @@ export class ExplorerPreferenceStore {
     try {
       const value: unknown = JSON.parse(this.#storage().getItem(key) ?? 'null')
       if (!value || typeof value !== 'object') return preferences
-      if ('atmosphere' in value && (value.atmosphere === 'daylight' || value.atmosphere === 'twilight')) {
+      if ('atmosphere' in value && isAtmosphereMode(value.atmosphere)) {
         preferences.atmosphere = value.atmosphere
       }
       if ('quality' in value && (value.quality === 'balanced' || value.quality === 'low' || value.quality === 'high')) {

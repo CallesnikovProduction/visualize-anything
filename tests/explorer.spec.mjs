@@ -54,7 +54,7 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   page.on('request', req => { if (/^https?:/.test(req.url()) && !req.url().startsWith('http://127.0.0.1:4173/')) remote.push(req.url()) })
   await start(page)
   await expect(page.locator('#entry-title')).toHaveText(/У информации\s*есть место\./)
-  await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('#world-mode')).toHaveAccessibleName('Время суток: Сумерки')
   await expect(page.locator('#heading')).toHaveText('N · 000°')
   // Keep an actual framed world beneath the DOM while testing pre-entry focus.
   // This stops slow software rendering from starving native click/tab delivery.
@@ -72,13 +72,12 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await expect(page.locator('#entry-panel')).toBeVisible()
   await expect(page.locator('#settings')).toBeFocused()
   expect((await snapshot(page)).locked).toBe(false)
-  await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','false')
-  await page.locator('#world-mode').click()
-  await expect(page.locator('#world-mode-label')).toHaveText('Сумерки')
-  await expect(page.locator('#world-mode')).toHaveAttribute('aria-pressed','true')
-  expect(await framedEntry()).toBe(true)
-  await page.locator('#world-mode').click()
-  await expect(page.locator('#world-mode-label')).toHaveText('Дневной свет')
+  await expect(page.locator('#world-mode')).toHaveAccessibleName('Время суток: Дневной свет')
+  for(const label of ['Закат','Сумерки','Ночь','Дневной свет']){
+    await page.locator('#world-mode').click()
+    await expect(page.locator('#world-mode-label')).toHaveText(label)
+    expect(await framedEntry()).toBe(true)
+  }
   expect(await framedEntry()).toBe(true)
   await page.evaluate(() => {
     const fade = document.querySelector('#fade')

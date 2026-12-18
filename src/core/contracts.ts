@@ -1,6 +1,10 @@
 /** Shared spatial primitives. Positions are meters, Y up, yaw 0 faces −Z. */
 export type Vec3 = readonly [number, number, number]
-export type AtmosphereMode = 'daylight' | 'twilight'
+export const atmosphereModes=['daylight','sunset','twilight','night'] as const
+export type AtmosphereMode = typeof atmosphereModes[number]
+export function isAtmosphereMode(value: unknown): value is AtmosphereMode {
+  return atmosphereModes.some(mode=>mode===value)
+}
 
 /** Axis-aligned collision box, center position and positive full extents. */
 export interface BoxSpec {

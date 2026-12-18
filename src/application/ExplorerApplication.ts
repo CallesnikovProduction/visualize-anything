@@ -1,4 +1,6 @@
+import { atmosphereModes } from '../core/contracts'
 import type { AtmosphereMode, Environment, PlayerInput, PlayerSnapshot, Viewpoint, WorldLayout } from '../core/contracts'
+import type { ToneMapper } from '../engine/rendering/gradeProfiles'
 import { DesktopInput } from '../engine/input/DesktopInput'
 import { ViewportRenderer } from '../engine/rendering/ViewportRenderer'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
@@ -114,7 +116,10 @@ export class ExplorerApplication {
       resume: () => this.resumeSettings(),
       returnToCity: () => this.capture(),
       settings: trigger => this.showSettings(trigger),
-      toggleAtmosphere: () => this.setAtmosphere(this.#preferences.atmosphere === 'twilight' ? 'daylight' : 'twilight'),
+      toggleAtmosphere: () => {
+        const at=atmosphereModes.indexOf(this.#preferences.atmosphere)
+        this.setAtmosphere(atmosphereModes[(at+1)%atmosphereModes.length])
+      },
       onAtmosphere: mode => this.setAtmosphere(mode),
       onQuality: quality => this.setQuality(quality),
       onHudHidden: hidden => this.setHudHidden(hidden),
@@ -170,6 +175,7 @@ export class ExplorerApplication {
 
   setAtmosphere(mode: AtmosphereMode): void {
     this.#world.setAtmosphere(mode)
+    this.#renderer.setAtmosphere(mode)
     this.#preferences.atmosphere = mode
     this.#hud.setMode(mode)
     this.persist()
@@ -268,6 +274,8 @@ export class ExplorerApplication {
     }
   }
 
+  qaToneMapper(mode:ToneMapper):void { this.#renderer.qaToneMapper(mode) }
+
   qaMapProfile(start: boolean): readonly number[] {
     const previous = this.#mapProfile ?? []
     this.#mapProfile = start ? [] : undefined
@@ -278,7 +286,9 @@ export class ExplorerApplication {
     this.#qaHold = false
     if (name === 'player') { this.#view = undefined; return true }
     const floorProbe: Viewpoint = {position:[1.07,1.60,10.46],yaw:.065,pitch:-.50}
-    const candidate = name === 'floor-inspection' ? floorProbe : this.layout.points[name]
+    const azimuth=/^azimuth-(0|90|180|270)$/.exec(name), arrival=this.layout.points.arrival
+    const candidate=azimuth&&arrival ? {...arrival,yaw:arrival.yaw+Number(azimuth[1])*Math.PI/180}
+      : name==='floor-inspection' ? floorProbe : this.layout.points[name]
     if (!candidate || this.#input.active()) return false
     this.#view = candidate
     if (!keepPanels) this.#hud.show('none')
@@ -293,6 +303,7 @@ export class ExplorerApplication {
     const timed = typeof fixedTime === 'number' && Number.isFinite(fixedTime)
     const seconds = timed ? Math.max(0, Math.min(3600, fixedTime)) : this.#elapsed
     this.#world.update(timed ? 9 : 2, seconds)
+    this.#renderer.updateLook(timed?9:2)
     this.#renderer.draw(this.#view)
     return this.#renderer.context.domElement.toDataURL('image/png')
   }
@@ -359,6 +370,7 @@ export class ExplorerApplication {
     this.#hud.update(this.#view?.yaw ?? player.yaw, region)
     this.renderMap(player)
     this.#world.update(dt, this.#elapsed)
+    this.#renderer.updateLook(dt)
     this.#renderer.draw(this.#view ?? { position: player.eye, yaw: player.yaw, pitch: player.pitch })
     if (!this.#ready) {
       this.#ready = true

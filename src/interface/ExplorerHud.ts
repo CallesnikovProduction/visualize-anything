@@ -1,7 +1,10 @@
 import type { AtmosphereMode } from '../core/contracts'
+import { atmosphereModes, isAtmosphereMode } from '../core/contracts'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
 import { mapHeading } from '../minimap/MapProjection'
+
+const moodLabels:Record<AtmosphereMode,string>={daylight:'Дневной свет',sunset:'Закат',twilight:'Сумерки',night:'Ночь'}
 
 const at = <T extends HTMLElement>(id: string): T => {
   const node = document.getElementById(id)
@@ -66,7 +69,10 @@ export class ExplorerHud {
       trigger.addEventListener('click', () => actions.settings(trigger), opts)
     }
     this.#mode.addEventListener('click', actions.toggleAtmosphere, opts)
-    this.#atmosphere.addEventListener('change', () => actions.onAtmosphere(this.#atmosphere.value === 'twilight' ? 'twilight' : 'daylight'), opts)
+    this.#atmosphere.addEventListener('change', () => {
+      const mode:unknown=this.#atmosphere.value
+      if(isAtmosphereMode(mode))actions.onAtmosphere(mode)
+    }, opts)
     this.#quality.addEventListener('change', () => {
       const value = this.#quality.value
       actions.onQuality(value === 'low' || value === 'high' ? value : 'balanced')
@@ -125,12 +131,12 @@ export class ExplorerHud {
   }
 
   setMode(mode: AtmosphereMode): void {
-    const twilight = mode === 'twilight'
-    this.#atmosphere.value = mode
-    this.#app.dataset.atmosphere = mode
-    this.#modeLabel.textContent = twilight ? 'Сумерки' : 'Дневной свет'
-    this.#mode.setAttribute('aria-pressed', String(twilight))
-    this.#mode.title = twilight ? 'Переключить на дневной свет' : 'Переключить на сумерки'
+    const next=atmosphereModes[(atmosphereModes.indexOf(mode)+1)%atmosphereModes.length]
+    this.#atmosphere.value=mode
+    this.#app.dataset.atmosphere=mode
+    this.#modeLabel.textContent=moodLabels[mode]
+    this.#mode.setAttribute('aria-label','Время суток: '+moodLabels[mode])
+    this.#mode.title='Следующий режим: '+moodLabels[next]
   }
 
   private syncPanel(): void {

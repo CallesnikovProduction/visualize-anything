@@ -12,6 +12,9 @@ test('a fresh island opens in twilight, preserving deliberate daylight and quali
   const deliberate={atmosphere:'daylight',quality:'high',minimap:{...defaultMapPreferences,enabled:false,size:'large',orientation:'heading',zoom:2.2,opacity:.52,categories:['station','target'],labels:false,autoCenter:false}}
   store.save(deliberate)
   assert.deepEqual(store.load(),deliberate)
+  for(const atmosphere of ['sunset','night']) {
+    const selected={...deliberate,atmosphere}; store.save(selected); assert.deepEqual(store.load(),selected)
+  }
   backend.set('visualize-anything.preferences.1','{"atmosphere":"daylight","quality":"low"}')
   assert.deepEqual(store.load(),{...initial,atmosphere:'daylight',quality:'low'})
   backend.set('visualize-anything.preferences.1','{"atmosphere":"glare","quality":"fast"}')
