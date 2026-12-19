@@ -59,6 +59,8 @@
   --setting-violet:#cc92ff;
   --setting-ice:#83fff2;
   --setting-edge:#6f598c;
+  --settings-glass-violet:#dcaff8;
+  --settings-glass-cyan:#bafbf3;
 }
 
 /* This stage is wider than the floating UI and fades before reaching the viewport edge. */
@@ -101,6 +103,7 @@
   padding:5px;
   border-radius:14px;
   pointer-events:none;
+  opacity:.37;
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   mask-composite:exclude;
 }
@@ -203,10 +206,13 @@
 }
 .settings-nav-key:last-child { border-bottom-color:transparent; }
 .settings-nav-key[aria-pressed="true"] {
-  border-color:#e7baff;
+  border-color:#aa72d9;
+  border-top-color:var(--settings-glass-violet);
   color:#fff5fd;
-  background:linear-gradient(170deg,#6843a9,#392559 54%,#503478);
-  box-shadow:inset 0 0 0 1px #b877ff98,inset 0 0 15px #8841ec85,0 0 11px #a050ee8f;
+  background:
+    radial-gradient(ellipse 56% 77% at 14% 0%,#bd80ef56,transparent 100%),
+    linear-gradient(165deg,#634491,#37244f 53%,#3e2c67 83%,#644097);
+  box-shadow:inset 0 1px #f6d8ff9c,inset 0 -2px #854bc781,0 2px 8px #2a102f89;
 }
 .settings-nav-key:hover:not([aria-pressed="true"]) { background:#a170d32c;border-color:#a886cf95; }
 .settings-nav-key svg,.settings-look svg,.settings-return-icon {
@@ -231,9 +237,29 @@
   min-height:0;
   align-self:start;
   max-height:100%;
-  border-color:#9674c1;
+  border-color:transparent;
+  --settings-frame-fade:34px;
+  background:linear-gradient(
+    180deg,#201f3cf2 0%,#16162def calc(100% - var(--settings-frame-fade)),
+    #17172bae calc(100% - 17px),#17172b57 calc(100% - 6px),#17172b0d 100%
+  );
+  box-shadow:none;
+}
+/* Decoration fades near the terrace. Never apply this mask to the scroll
+   region, the keyboard outlines, or the external resume button. */
+.settings-content-frame::before {
+  position:absolute;
+  z-index:0;
+  inset:-1px;
+  border:1px solid #9674c1;
+  border-radius:inherit;
+  box-shadow:inset 0 1px #c38eff2e,inset 0 0 0 3px #21193272;
+  mask-image:linear-gradient(#000 0 74%,#000a 89%,transparent 100%);
+  pointer-events:none;
+  content:"";
 }
 .settings-content-frame .pixel-modal-corner { color:#dfb1ff; }
+.settings-content-frame .pixel-modal-corner.se { opacity:.21;filter:none; }
 .settings-content {
   min-width:0;
   min-height:0;
@@ -294,9 +320,12 @@
 }
 .settings-look-caption svg { inline-size:12px;block-size:12px;color:currentColor; }
 .settings-look[aria-pressed="true"] {
-  border-color:#f5d9ff;
-  background:linear-gradient(#281c4b,#583782);
-  box-shadow:inset 0 0 0 1px #c385ff,0 0 0 1px #da8dff,0 0 12px #ba5df19e;
+  border-color:#bb88e1;
+  border-top-color:var(--settings-glass-violet);
+  background:
+    radial-gradient(ellipse 63% 40% at 18% 100%,rgb(var(--phase-rgb) / .37),transparent),
+    linear-gradient(160deg,#342457,#30234b 54%,#50346d);
+  box-shadow:inset 0 1px #f8dfff8a,inset 0 -2px #b274e892,0 0 8px #a752db79;
 }
 .settings-look[aria-pressed="true"]::after {
   position:absolute;
@@ -403,12 +432,18 @@
   gap:12px;
   margin:0 auto;
   padding:5px 14px;
-  background:var(--setting-ice);
+  background:linear-gradient(158deg,#d3fff8 0%,#8ce4dc 27%,#68c1c9 61%,#a1f6eb);
   color:#f2ffff;
   font:680 clamp(.97rem,1.75vw,1.28rem)/1.15 var(--serif);
 }
-.settings-footer #resume::before { background:linear-gradient(#245c69,#122d40 62%,#194552);box-shadow:inset 0 0 20px #58e4f052; }
-.settings-footer #resume:hover:not(:disabled),.settings-footer #resume:focus-visible { background:#b3fff9; }
+.settings-footer #resume::before {
+  background:
+    radial-gradient(ellipse 42% 84% at 18% 0%,#70dcda45,transparent),
+    linear-gradient(173deg,#2c636f,#102c3e 54%,#143f50 89%,#185463);
+  box-shadow:inset 0 1px #cffcfc7d,inset 0 -2px #7de8d249;
+}
+.settings-footer #resume:hover:not(:disabled) { background:linear-gradient(151deg,#e9fff9,#94eae0 54%,#8be8e3); }
+.settings-footer #resume:focus-visible { background:var(--settings-glass-cyan); }
 .settings-footer #resume-label { flex:1;text-align:center; }
 .settings-footer .settings-return-icon { width:19px;height:19px;color:#a4fff2; }
 
@@ -476,6 +511,7 @@
   .settings-heading .eyebrow { margin-bottom:6px;font-size:.68rem;letter-spacing:.04em; }
   .settings-heading h2 { font-size:clamp(2.3rem,8vw,3.24rem); }
   .settings-looks { gap:5px; }
+  .settings-content-frame { --settings-frame-fade:24px; }
   .settings-content { padding:10px; }
   .settings-content h4 { margin-top:9px; }
   .settings-field:not(.settings-switch-row) { grid-template-columns:minmax(0,.84fr) minmax(0,1fr); }

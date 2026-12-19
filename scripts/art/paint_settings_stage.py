@@ -198,27 +198,128 @@ class Atelier:
                 diffuse=.60+.40*CLAMP(((here[0]+here[1]+here[2])/3-18)/45)
                 p[x,y]=mix(here,amber,amount*diffuse)
 
-    def back_wall_relief(self):
-        """Subdued stepped ledges beneath the title, not a crop or frame."""
-        # Individual broad clefts share one sloping top, with shallow undersides.
-        # The darkest indigo above stays quiet enough for the native type.
-        for i, face in enumerate((
-            [(7,37),(77,34),(124,40),(182,38),(217,46),(211,51),(166,49),(127,54),(48,49),(8,52)],
-            [(14,73),(55,68),(91,74),(148,71),(201,80),(232,77),(257,87),(248,91),(196,87),(152,93),(105,83),(52,85),(11,82)],
-            [(14,108),(51,102),(115,113),(153,109),(190,116),(232,110),(273,118),(271,126),(219,124),(176,127),(97,123),(47,117),(14,121)],
-            [(32,143),(83,137),(122,142),(176,139),(226,146),(253,144),(272,152),(260,161),(213,157),(171,161),(119,154),(79,155),(32,152)],
-        )):
-            muted=(.151,.171,.172,.158)[i]
-            self.face(face,muted,seed=51301+i*31,sky=.085,detail=.94,edge=.38)
-        # Sparse bridge cracks run through two planes rather than repeating
-        # one brick pattern. They remain only a few values off the rock.
-        for pts in (
-            [(88,37),(91,43),(86,53),(87,61),(82,64)],
-            [(193,76),(196,79),(195,88),(198,95),(190,99)],
-            [(111,109),(116,114),(113,122),(116,129),(111,137)],
-            [(244,146),(249,151),(245,156),(245,166)],
-        ):
-            self.line(pts,self.hue(*pts[0],.109,.073))
+    def suspended_air(self, boundary):
+        """Dark open space on the left: no slab, false wall or contour behind text."""
+        mask=Image.new("L", (self.w,self.h))
+        ImageDraw.Draw(mask).polygon(grid(boundary),fill=255)
+        tone=Image.new("RGB", mask.size)
+        pixels=tone.load()
+        shadow=mix(self.p["stone"][0],self.p["sky"][0],.07)
+        air=mix(self.p["haze"],self.p["stone"][1],.84)
+        for y in range(363):
+            for x in range(min(self.w,580)):
+                lower=smooth_falloff(math.hypot((x-337)/325,(y-266)/175))
+                cool=smooth_falloff(math.hypot((x-83)/265,(y-37)/251))
+                strength=round((.46*lower+.36*cool)*32)/32
+                pixels[x,y]=mix(shadow,air,strength)
+        # Alpha and grain are limited to this hand-laid depth surface.
+        self.image.paste(tone,(0,0),mask)
+
+    def skylight_clouds(self):
+        """Three soft-backed but pixel-edged cloud volumes behind the bridges."""
+        p=self.p
+        cast={
+            "day":((85,149,198),(180,220,228),(255,241,190),.76),
+            "sunset":((138,75,127),(239,143,118),(255,215,148),.85),
+            "twilight":((86,56,121),(172,100,154),(224,153,184),.62),
+            "night":((27,45,85),(48,77,123),(87,136,175),.43),
+        }[self.mode]
+        shade,side,key,strength=cast
+        cloud_shapes=[
+            [(464,96),(478,95),(490,84),(508,79),(518,65),(544,66),(558,55),(578,59),(588,72),
+             (611,67),(632,82),(654,83),(680,98),(702,114),(670,115),(645,113),(619,117),(597,111),(551,111),(521,106)],
+            [(513,32),(523,25),(540,27),(548,14),(565,16),(576,5),(594,7),(604,16),(627,19),
+             (641,27),(663,25),(689,33),(705,46),(679,50),(644,41),(614,45),(581,39),(552,43),(526,38)],
+            [(567,155),(581,144),(603,142),(619,135),(634,141),(660,136),(682,144),(706,148),
+             (706,163),(684,165),(650,159),(619,163),(585,158)],
+        ]
+        for i,pts in enumerate(cloud_shapes):
+            if self.mode=="night" and i==1:
+                continue  # Leave clear sky at the crescent.
+            r=random.Random(921+i)
+            shadow=mix(p["sky"][1],shade,strength)
+            body=mix(p["clouds"][1],side,strength)
+            crest=mix(body,key,strength*.82)
+            self.polygon(chipped_edges(pts,r,2.1),shadow)
+            face=[(x,y-4+(k%4-2)*1.4) for k,(x,y) in enumerate(pts)]
+            face=face[:12]+[(face[-2][0],face[-2][1]-8),(face[-1][0],face[-1][1]-8)]
+            self.polygon(chipped_edges(face,r,2.2),body)
+            for j in range(1,min(11,len(face)-2),2):
+                x,y=face[j]
+                self.line([(x-5,y+2),(x+3,y+2),(x+5,y),(x+8+r.randrange(9),y)],
+                          crest,1+(j%3==0))
+        # Color is concentrated in small independent bodies with jagged lit
+        # tops; darker undersides and air gaps prevent horizontal sky stripes.
+        if self.mode!="night":
+            for i,(x,y,w,t) in enumerate(((531,87,37,11),(570,92,42,14),(611,105,46,12),
+                                         (647,91,31,9),(674,132,37,12),(631,148,29,9))):
+                c=mix(side,key,(.38,.69,.54,.30,.32,.45)[i]*strength)
+                shadow=mix(shade,side,.52)
+                self.polygon([(x-w*.52,y+t*.45),(x-w*.34,y+t*.19),(x-w*.17,y+t*.25),
+                              (x+w*.01,y-t*.38),(x+w*.15,y-t*.15),(x+w*.26,y-t*.23),
+                              (x+w*.45,y+t*.22),(x+w*.55,y+t*.40),(x+w*.20,y+t*.79),
+                              (x-w*.19,y+t*.69)],shadow)
+                self.polygon([(x-w*.44,y+t*.40),(x-w*.25,y+t*.15),(x-w*.11,y+t*.19),
+                              (x+w*.01,y-t*.33),(x+w*.12,y-t*.13),(x+w*.28,y-t*.18),
+                              (x+w*.39,y+t*.05),(x+w*.24,y+t*.29),(x-w*.03,y+t*.31),
+                              (x-w*.19,y+t*.45)],c)
+                c=mix(c,key,.59*strength)
+                self.line([(x-w*.10,y+t*.12),(x-w*.03,y-t*.08),(x+w*.01,y-t*.30),
+                           (x+w*.10,y-t*.14)],c)
+                self.line([(x+w*.20,y-t*.09),(x+w*.27,y-t*.16),(x+w*.32,y-t*.05)],c)
+        else:
+            self.crescent(663,65,6)
+
+    def skylight_grove(self):
+        """Unreadable in near black it was one mass; overlapping tree crowns are actual depth."""
+        q=self.p
+        # Trees meet a thin continuous terrace behind the main arch, not
+        # exposed trunks suspended over the edge of a sky band.
+        shelf=[(513,151),(535,143),(551,145),(565,140),(582,145),(597,147),
+               (611,153),(631,151),(645,160),(666,163),(681,158),(704,162),
+               (712,168),(702,183),(674,178),(652,181),(627,170),(612,174),
+               (590,161),(568,162),(546,154),(525,158)]
+        self.polygon(shelf,mix(q["stone"][2],q["haze"],.49))
+        self.line([(522,152),(534,146),(548,147),(562,143),(570,146),(582,148),
+                   (593,148),(617,157),(630,154)],mix(q["leaves"][2],q["haze"],.53),2)
+        for i,(x,y,rise,width) in enumerate(((541,145,43,18),(572,144,51,23),(598,152,34,17),
+                                            (651,166,42,20),(679,168,42,20),(708,164,58,23))):
+            colors=[
+                mix(q["leaves"][0],q["haze"],.33),
+                mix(q["leaves"][1],q["haze"],.41),
+                mix(q["leaves"][2],q["clouds"][1],.31),
+                mix(q["leaves"][3],q["clouds"][2],.38),
+            ]
+            self.line([(x-2,y),(x-1,y-13),(x-4,y-24),(x-7,y-rise*.79)],colors[0],3)
+            self.line([(x-1,y-13),(x+9,y-22),(x+11,y-31)],colors[0],2)
+            r=random.Random(11925+i)
+            top=y-rise
+            for k,(xx,yy,ss) in enumerate((
+                (x-width*.39,top+rise*.31,width*.70),
+                (x+width*.46,top+rise*.31,width*.65),
+                (x-width*.28,top+rise*.08,width*.67),
+                (x+width*.49,top+rise*.15,width*.58),
+                (x+width*.01,top-rise*.03,width*.71),
+            )):
+                pp=[(xx-ss,yy+ss*.22),(xx-ss*.78,yy-ss*.23),(xx-ss*.31,yy-ss*.50),
+                    (xx-ss*.16,yy-ss*.74),(xx+ss*.29,yy-ss*.62),(xx+ss*.35,yy-ss*.43),
+                    (xx+ss*.82,yy-ss*.38),(xx+ss*.91,yy-ss*.1),(xx+ss,yy+ss*.36),
+                    (xx+ss*.35,yy+ss*.53),(xx-ss*.55,yy+ss*.47)]
+                self.polygon(chipped_edges(pp,r,1.4),colors[(k+i)%2])
+                self.polygon([(xx-ss*.67,yy-ss*.20),(xx-ss*.38,yy-ss*.32),(xx-ss*.22,yy-ss*.58),
+                              (xx+ss*.19,yy-ss*.49),(xx+ss*.42,yy-ss*.32),(xx+ss*.65,yy-ss*.30),
+                              (xx+ss*.54,yy-ss*.14),(xx,yy-ss*.05)],colors[2+(k%3==1)])
+                if k%2==0:
+                    self.line([(xx-ss*.46,yy-ss*.30),(xx-ss*.29,yy-ss*.45),
+                               (xx-ss*.02,yy-ss*.45)],colors[3],1)
+
+    def crescent(self, mx, my, radius):
+        mask=Image.new("L",(2*radius+1,2*radius+1))
+        md=ImageDraw.Draw(mask)
+        md.ellipse((0,0,2*radius,2*radius),fill=255)
+        md.ellipse((radius*.52,-radius*.22,radius*2.31,radius*1.49),fill=0)
+        self.image.paste(mix(self.p["cardAccent"],(222,248,255),.76),
+                         (mx-radius,my-radius,mx+radius+1,my+radius+1),mask)
 
     def sky_field(self, small=False):
         q=self.p
@@ -239,16 +340,10 @@ class Atelier:
                 if i%13==0:
                     self.d.line((x-1,y,x+1,y),fill=c)
                     self.d.line((x,y-1,x,y+1),fill=c)
-        if q["moon"]:
-            # The cut-out keeps the actual original pixel sky, never a flat disc on it.
-            mx,my=(194,25) if small else (594,69)
-            radius=4 if small else 8
-            mask=Image.new("L", (2*radius+1,2*radius+1))
-            md=ImageDraw.Draw(mask)
-            md.ellipse((0,0,2*radius,2*radius),fill=255)
-            md.ellipse((radius*.52,-radius*.22, radius*2.31,radius*1.49),fill=0)
-            lit=mix(q["cardAccent"],(222,248,255),.76)
-            self.image.paste(lit,(mx-radius,my-radius,mx+radius+1,my+radius+1),mask)
+        # A modal-specific crescent is placed after clouds at the actual
+        # opening. Preserve the established small Night card.
+        if q["moon"] and small:
+            self.crescent(194,25,4)
         clouds=[(.14,.16,.25,.10),(.29,.33,.40,.13),(.54,.085,.37,.065),(.65,.29,.28,.08),(.85,.39,.4,.13)]
         for i,(cx,cy,ww,hh) in enumerate(clouds):
             if q["moon"] and i in (2,3):
@@ -282,14 +377,15 @@ class Atelier:
             self.line(pts([(22,6),(24,15),(23,24),(25,30)]),mix(fog,self.p["puddle"][2],.62),2)
             self.line(pts([(23,11),(23,22),(21,27)]),mix(fog,self.p["clouds"][0],.45))
 
-    def arch(self, center, rx, ry, thickness, perspective, seed, behind=False):
+    def arch(self, center, rx, ry, thickness, perspective, seed, behind=False, slant=0):
         """Different depths for front, underside and fractured radial construction."""
         cx,cy=center; sx,sy=perspective
         rr=random.Random(seed)
         total=13 if rx>150 else 11
         angles=[0] + [math.pi*(i+rr.uniform(-.34,.34))/total for i in range(1,total)] + [math.pi]
         def pt(a,RX,RY,dx=0,dy=0):
-            return (cx-math.cos(a)*RX+dx, cy-math.sin(a)*RY+dy)
+            horizontal= -math.cos(a)*RX
+            return (cx+horizontal+dx, cy-math.sin(a)*RY+dy+horizontal*slant)
         # Back opening darker spring and the curved underside behind the arch face.
         under=[pt(a,rx,ry) for a in angles] + [pt(a,rx*.987,ry*.965,sx,sy) for a in reversed(angles)]
         self.polygon(under,self.hue(cx,cy,.14 if not behind else .34, .20))
@@ -324,7 +420,7 @@ class Atelier:
         for side in (-1,1):
             xx=cx+side*(rx+thickness*.48)
             for i in range(1+int((self.h-cy)/(thickness*.56))):
-                y=cy+i*thickness*.56
+                y=cy+i*thickness*.56+side*rx*slant
                 if y>self.h:
                     break
                 ww=thickness*(.74+rr.uniform(.08,.4))
@@ -355,33 +451,29 @@ class Atelier:
                   seed=4421,sky=.29,detail=1.0,edge=.76)
         self.face([(490,236),(607,221),(704,227),(704,274),(556,262)],.201,
                   seed=4422,sky=.28,detail=.92,edge=.65)
-        # A succession of quiet floor planes; the masonry and recess are not tied to UI edges.
-        self.polygon([(0,0),(571,0),(532,116),(524,199),(505,262),(704,352),
-                      (704,H),(0,H)], self.hue(190,175,.08))
-        # Coloured lichen mortar carries some light across the floor joints.
+        # The open canopy and terrace are one depicted place, not the settings
+        # frame. Dark air replaces the old slab behind the title.
+        self.suspended_air([(0,0),(565,0),(529,91),(519,162),(507,222),(503,263),(308,327),(0,358)])
         self.face([(0,230),(325,230),(509,251),(704,353),(704,H),(0,H)],
                   .121,seed=87822,warm=.33,sky=.07,detail=.18)
-        backdrop=[(-20,0),(289,0),(319,35),(301,76),(310,114),(289,153),(305,205),(356,248),(343,294),(0,363)]
-        self.face(backdrop,.135,seed=11227,sky=.079,detail=1.38)
-        self.face([(198,0),(322,0),(391,122),(384,221),(414,295),(280,319),(288,197),(249,147)],
-                  .114,seed=35,sky=.076,detail=1.09)
-        self.face([(316,0),(428,0),(411,62),(433,112),(410,179),(435,266),(415,315),(384,256),
-                   (377,154),(357,113)],.165,seed=212,sky=.13,detail=.8)
-        self.back_wall_relief()
-        # Broad penumbra along canopy, separate from the sharp masonry silhouettes.
-        self.occlusion([(-20,-20),(194,-16),(154,39),(130,74),(107,130),(69,172),
-                        (15,185),(-19,193)],softness=10,opacity=.39)
-        self.occlusion([(102,-22),(305,-20),(340,39),(317,79),(289,104),
-                        (243,65),(120,60)],softness=13,opacity=.18)
-        # The existing recess meets a thin, dim edge of masonry beside the near
-        # arch. Only the bevel reads, never a new bright strip in the title slot.
-        for i, bevel in enumerate((
-            [(425,61),(438,58),(447,62),(454,70),(448,76),(432,74)],
-            [(434,76),(447,77),(454,74),(460,81),(453,93),(442,93)],
-            [(443,95),(456,94),(459,88),(467,90),(460,105),(449,111)],
-            [(445,114),(458,109),(467,103),(471,108),(460,128),(449,131)],
-        )):
-            self.face(bevel,.143+i*.022,seed=42381+i,sky=.14,detail=.52,edge=.44)
+        # Ancient pier lives well to the right of the headline. Its broad return
+        # gives the arch an honest bearing, with different stone depths.
+        for i,(ya,yb,x0,x1) in enumerate(((0,27,409,478),(25,53,397,471),
+                                            (51,82,398,479),(80,115,408,489),
+                                            (113,148,405,481),(146,187,410,483),
+                                            (185,222,405,479),(218,264,410,476))):
+            hu=.27+.013*(i%3)
+            self.face([(x0,ya+7),(x0+17,ya+3),(x1-5,ya),(x1-7,yb-2),(x0+23,yb),(x0-3,yb-5)],
+                      hu,seed=4323+i,sky=.22,detail=1.33,edge=.72)
+            self.face([(x1-7,ya),(x1+11,ya+9),(x1+9,yb+1),(x1-7,yb-2)],
+                      hu-.106,seed=827+i,sky=.11,detail=.65,edge=.48)
+            dx=x0+17+(i*13)%25
+            self.face([(dx,ya+8),(dx+24,ya+3),(x1-12,ya+5),(x1-9,yb-5),
+                       (dx+4,yb-5),(dx-6,yb-9)],hu+.071,seed=1094+i,sky=.29,detail=1.22,edge=.83)
+            if i in (0,2,3):
+                c=mix(self.hue(x1-11,yb-5,hu+.13,.31),self.p["clouds"][2],
+                      .25 if self.mode=="sunset" else .16)
+                self.line([(x1-28,ya+6),(x1-17,ya+6),(x1-13,ya+5)],c,1)
         # Long, interrupted brow ribs belong to the overhang, not to a
         # centered framing rectangle. Inset joints and reflected light give mass.
         self.face([(314,-20),(528,-20),(549,12),(518,36),(468,39),(432,26),(391,30),(363,12)],
@@ -390,8 +482,8 @@ class Atelier:
                    (421,37),(386,39),(356,20)],.21,seed=28026,sky=.22,detail=1.4,edge=.70)
         self.face([(456,-10),(552,-10),(573,9),(557,16),(518,25),(491,14),(462,17)],
                   .355,seed=28032,sky=.25,detail=1.3,edge=.95)
-        for i in range(7):
-            y=30+i*33
+        for i in range(6):
+            y=172+i*27
             self.face([(-16,y+8),(31+(i%4)*11,y),(59+(i%4)*7,y+14),(56+(i%4)*9,y+29),
                        (18+(i%3)*14,y+45),(-15,y+43)],
                       .32+(i%3)*.02,seed=129+i,sky=.1,warm=.32,edge=.46)
@@ -432,56 +524,62 @@ class Atelier:
             self.line([(xx,yy),(xx+r.uniform(3,11),yy-1),(xx+r.uniform(12,22),yy-2)],c,r.randrange(1,3))
 
     def steps(self):
-        # Authored perspective landings: alternate sizes, tapering and vertical mass.
-        outlines=[
-          ((-20,175),(23,179),(51,191),(-18,197)),
-          ((-12,194),(28,198),(70,218),(-27,226)),
-          ((-15,217),(41,222),(95,239),(-32,255)),
-          ((-19,242),(56,249),(123,268),(-29,289)),
-          ((-12,272),(72,279),(151,301),(-31,326)),
-          ((-16,309),(92,316),(177,336),(-38,370)),
-          ((-22,342),(122,350),(211,375),(-40,421)),
-          ((-25,386),(159,395),(246,423),(-39,476)),
-        ]
+        """Distinct bed-top, front rise, edge bevel and locally occluded seating."""
+        # Back-to-front, each upper plane terminates in its own riser, not in a
+        # new band of lighting on the apron. Shared points meet adjacent faces.
+        flights=(
+            ((-18,208),(68,204),(84,219),(-18,225),9),
+            ((-20,234),(87,228),(106,248),(-22,258),12),
+            ((-22,269),(113,255),(135,280),(-25,296),16),
+            ((-24,309),(138,292),(172,322),(-28,341),18),
+            ((-28,352),(171,334),(211,367),(-36,394),22),
+            ((-36,404),(212,386),(267,428),(-43,478),22),
+        )
+        def lerp(a,b,t):
+            return (a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)
         r=random.Random(93)
-        for i,(a,b,c,d) in enumerate(outlines):
-            thickness=[7,10,13,15,20,22,24,28][i]
-            a,b,c,d=(a,b,c,d)
-            # split lip along the receding right edge, not a strip drawn across the whole frame
-            rightTop=(b[0]+(c[0]-b[0])*.49,b[1]+(c[1]-b[1])*.5)
-            self.face([rightTop,c,(c[0]+5,c[1]+thickness),(rightTop[0]+1,rightTop[1]+thickness-3)],
-                      .24+i*.014,seed=1602+i,sky=.12,warm=.81,edge=.58)
-            self.face([c,d,(d[0],d[1]+thickness), (c[0]+5,c[1]+thickness)],
-                      .145+i*.013,seed=1804+i,sky=.12,warm=.64,edge=.48)
-            ay=a[1]; bx=b[0]
-            for j,(u,v) in enumerate(zip([0,.29,.56,.80],[.29,.56,.80,1])):
-                ul=u+r.uniform(.004,.021)
-                vr=v-r.uniform(.006,.020)
-                def lerp(A,B,t): return (A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t)
+        for i,(a,b,c,d,h) in enumerate(flights):
+            foot=(c[0]+4,c[1]+h)
+            dl=(d[0]-2,d[1]+h)
+            self.face([b,c,foot,(b[0]+3,b[1]+h-4)],.29+i*.009,
+                      seed=1602+i,sky=.29,edge=.76,detail=1.25)
+            self.face([d,c,foot,dl],.205+i*.010,
+                      seed=1804+i,sky=.12,edge=.36,detail=1.45)
+            cuts=[0,.26+r.uniform(-.04,.05),.55+r.uniform(-.09,.04),.82+r.uniform(-.04,.04),1]
+            for j,(u,v) in enumerate(zip(cuts,cuts[1:])):
+                ul,vr=u+.007,v-.010
                 p0,p1,p2,p3=lerp(d,c,ul),lerp(d,c,vr),lerp(a,b,vr),lerp(a,b,ul)
-                level=.33+i*.026+r.uniform(.015,.10)
-                # The two broad near faces are one landing under the fixture.
-                # Keep the darker side/riser at the actual outside of the stair.
-                if i>=6:
-                    level=.47+(level-.47)*.24
-                self.face([p0,p1,p2,p3],level,seed=8098+i*17+j,sky=.155,detail=1.6,
-                          edge=.69 if i>=6 else 1.26)
-                if j%2==0 and 3<=i<=5:
-                    self.face([(p0[0]+3,p0[1]-3),(p1[0]-8,p1[1]-4),
-                        (p2[0]-3,p2[1]+9),(p3[0]+14,p3[1]+5)],.12,
-                        seed=2782+i*18+j,sky=.19,warm=.75,pigment="puddle",detail=.43)
-            if i in (4,5,6):
-                # Small contact beneath the lip. The amber treads stay untouched.
-                low=d[1]+thickness-2
-                high=c[1]+thickness-2
-                self.occlusion([(d[0],low),(c[0]+4,high),
-                                (c[0]+3,high+2),(d[0]+2,low+3)],
-                               softness=.85,opacity=.19)
-            # Incidental pieces and plants pushed up against the side, never uniformly across steps.
-            if i>1:
-                for k in range(2+i%3):
-                    xx=c[0]+r.uniform(-1,19);yy=c[1]+r.uniform(-6,8)
-                    self.plant(xx,yy,2.0+i*.68,2729+i*43+k,color="leaves")
+                z=.41+(i*.013)+r.uniform(-.061,.041)
+                self.face([p0,p1,p2,p3],z,seed=8098+i*17+j,sky=.22,detail=1.8,edge=.92)
+                # A chipped nosing descends less than one storm-worn corner.
+                t0,t1=lerp(p0,p1,.10),lerp(p0,p1,.85)
+                self.face([t0,t1,(t1[0]+1,t1[1]+2.0),(t0[0]+1,t0[1]+3.0)],
+                          z-.071,seed=5767+i*32+j,sky=.20,edge=.4,detail=.47)
+                if j in (1,3) and (i+j)%2==0:
+                    self.plant(p1[0]-3,p1[1]-3,3+i*1.04,2729+i*43+j)
+            # Contact in the joint catches weight without painting the top darker.
+            self.occlusion([dl,foot,(foot[0]+1,foot[1]+2),(dl[0]+1,dl[1]+4)],
+                           softness=.95,opacity=.27 if i<5 else .15)
+        # Moss where the stone runs into the damp bank, rather than regular clumps.
+        for i,(x,y,z) in enumerate(((81,222,5),(101,256,6),(135,285,7),(174,331,9),
+                                    (195,355,7),(207,373,11),(237,418,11),(256,434,9))):
+            self.plant(x,y,z,17621+i*63)
+
+    def lit_step_bevels(self):
+        """Catch a few true stone rims; thin light, not a new false tread."""
+        for i,(y0,x0,y1,x1,amount) in enumerate((
+            (329,100,323,167,.26), (384,58,377,113,.45), (374,149,370,193,.36),
+        )):
+            c=mix(self.hue(x0,y0,.55,.17),self.p["amber"][1],
+                  amount*self.p["lampLight"])
+            low=self.hue(x0,y0,.28,.08)
+            for u,v in ((0,.20),(.26,.55),(.62,.79),(.83,.96)):
+                ax,ay=x0+(x1-x0)*u,y0+(y1-y0)*u
+                bx,by=x0+(x1-x0)*v,y0+(y1-y0)*v
+                self.line([(ax,ay+2),(bx,by+2)],low,1)
+                self.line([(ax,ay),(bx,by)],c,1+(i==1 and u in (.26,.62)))
+                if u==.62:
+                    self.line([(ax+2,ay-1),(ax+5,ay-1)],mix(c,self.p["amber"][2],.18))
 
     def plant(self,x,y,size,seed,color="leaves",flip=False):
         r=random.Random(seed)
@@ -498,37 +596,97 @@ class Atelier:
                           self.hue(eX,eY,.77,.17,.57,color))
 
     def vines(self):
-        records=[(12,-10,111,15),(32,-14,70,9),(66,-15,53,8),(185,-14,36,9),(466,-11,80,13),
-                 (503,-20,105,11),(538,-9,80,15),(553,-5,73,9),(647,-14,74,14),
-                 (680,-35,149,17),(708,-17,118,11)]
+        records=[(8,-14,128,16),(28,-16,87,10),(50,-15,115,16),(74,-18,66,10),
+                 (111,-16,51,8),(406,-11,55,10),(444,-10,90,16),(481,-18,118,21),
+                 (512,-15,88,13),(544,-16,119,19),(572,-30,83,15),(641,-22,92,16),
+                 (685,-29,141,19),(706,-18,122,11)]
         for i,(x,y,length,density) in enumerate(records):
             r=random.Random(973+i)
             pts=[(x,y)]
             for k in range(1,7):
                 step=length*k/6
                 pts.append((x+math.sin(k*.89+i)*5+r.uniform(-4,5), y+step))
-            self.line(pts,self.hue(x,y,.20,.08,.18,"leaves"),2)
+            self.line(pts,self.hue(x,y,.28,.08,.18,"leaves"),2)
             for j in range(density):
                 t=r.uniform(.05,1); idx=min(5,int(t*6))
                 yy=y+t*length
                 xx=pts[idx][0]+r.uniform(-5,6)
                 size=(3.5+r.random()*6)*(1-t*.66)
                 self.plant(xx,yy,size,335+i*119+j)
+                if j%3!=1 and size>2.7:
+                    color=mix(self.p["leaves"][2],self.p["clouds"][2],
+                              .34 if i in (1,2,6,7,10,12) else .19)
+                    side=-1 if (i+j)%2 else 1
+                    self.polygon([(xx,yy-2),(xx+side*size*.55,yy-4),
+                                  (xx+side*size,yy-4),(xx+side*size*.81,yy-1),
+                                  (xx+side*size*.33,yy+1)],color)
+                    # A few sunset-facing chips on two near vines, not a rim
+                    # on every leaf or a glow behind the headline.
+                    if self.mode=="sunset" and i in (6,7) and j in (2,5,8):
+                        px=xx+side*size*.79
+                        warm=mix(color,(196,147,87),.72)
+                        self.line([(px,yy-4),(px+side,yy-4)],warm)
         for i,(x,y,s) in enumerate([(15,427,18),(29,423,15),(60,438,12),(84,428,17),(163,433,7),
                                    (214,438,13),(698,410,27),(680,421,17),(707,362,23),(659,444,19)]):
             self.plant(x,y,s,683+i*73)
 
-    def fungi(self,x,y,size,seed):
-        r=random.Random(seed)
-        for i in range(4):
-            sx=x+r.uniform(-1.8,1.8)*size; sy=y+r.uniform(-.4,1.65)*size
-            w=size*r.uniform(.85,1.45);hh=size*r.uniform(.35,.68)
-            c=self.hue(sx,sy,.53,.07,.37,"foil")
-            self.line([(sx+.1*w,sy+hh*.65),(sx,sy+hh*1.8)],self.hue(sx,sy,.45,.08,.28,"foil"),max(1,int(size*.22)))
-            self.polygon([(sx-w,sy),(sx-w*.57,sy-hh*.49),(sx,sy-hh),(sx+w*.53,sy-hh*.66),
-                          (sx+w,sy),(sx+w*.38,sy+hh*.37),(sx-w*.51,sy+hh*.29)],c)
-            self.line([(sx-w*.45,sy-hh*.31),(sx-.06*w,sy-hh*.54),(sx+w*.41,sy-hh*.34)],
-                      self.hue(sx,sy,.92,.11,.43,"foil"))
+    def fungi(self):
+        """Faceted caps, ribs and stems, plus short violet bounce on the damp ground."""
+        color_day=((40,40,73),(115,92,181),(186,166,228))
+        color_sunset=((50,36,89),(144,77,222),(233,198,255))
+        color_twilight=((40,30,92),(145,92,222),(229,204,255))
+        color_night=((26,36,89),(110,105,220),(185,199,255))
+        shadow,medium,light={
+            "day":color_day, "sunset":color_sunset, "twilight":color_twilight, "night":color_night,
+        }[self.mode]
+        bed=((40,413,13,16),(64,443,19,29),(97,450,27,35),(126,447,13,17),(146,454,10,13),
+             (34,443,7,12),(118,424,9,13),(78,420,8,9))
+        pixels=self.image.load()
+        for y in range(388,H):
+            for x in range(2,186):
+                k=max(smooth_falloff(math.hypot((x-a)/(w+19),(y-b)/31)) for a,b,w,_ in bed)
+                if k>.008:
+                    violet=mix(medium,(162,77,250),.19 if self.mode!="night" else .11)
+                    pixels[x,y]=mix(pixels[x,y],violet,k*(.30 if self.mode!="day" else .18))
+        for i,(x,base,w,h) in enumerate(sorted(bed,key=lambda k:k[1])):
+            y=base-h
+            flip=-1 if i%3==1 else 1
+            def shape(points,c):
+                self.polygon([(x+dx*w*flip,y+dy*w) for dx,dy in points],c)
+            self.occlusion([(x-w*.42,base),(x+w*.59,base-1),(x+w*.57,base+4),
+                            (x-w*.48,base+3)],softness=1.15,opacity=.42)
+            self.polygon([(x-w*.16,y+1),(x+w*.11,y+2),(x+w*.12,base-w*.18),
+                          (x+w*.19,base-3),(x-w*.06,base),(x-w*.15,base-w*.18)],shadow)
+            self.line([(x-w*.040,y+2),(x+w*.009,base-w*.27),(x+w*.07,base-2)],
+                      mix(shadow,light,.60),max(1,round(w*.102)))
+            shape([(-.97,-.03),(-.72,-.33),(-.56,-.44),(-.36,-.67),(-.05,-.70),
+                   (.16,-.62),(.28,-.47),(.50,-.40),(.86,-.16),(1.00,.04),
+                   (.56,.22),(.08,.17),(-.49,.19),(-.87,.10)],medium)
+            shape([(-.97,-.03),(-.49,.06),(-.16,.01),(.32,.07),(.69,.04),(1,.04),
+                   (.56,.22),(.21,.24),(-.32,.21),(-.67,.16)],shadow)
+            shape([(-.83,-.08),(-.61,-.28),(-.52,-.35),(-.30,-.50),(-.07,-.58),
+                   (.12,-.52),(.24,-.45),(.03,-.43),(-.19,-.41),(-.34,-.23),(-.60,-.16)],light)
+            shape([(-.44,-.22),(-.11,-.36),(.14,-.37),(.32,-.30),(.64,-.21),
+                   (.78,-.04),(.55,.03),(.26,-.08),(-.02,-.05),(-.11,-.10),(-.43,-.07)],
+                  mix(medium,light,.42))
+            for k in range(5):
+                x1=x+w*(-.67+k*.33)*flip
+                self.line([(x1,y+w*.104),(x+w*(-.45+k*.225)*flip,y+w*.18),
+                           (x+w*(-.15+k*.073)*flip,y+w*.131)],mix(shadow,light,.59 if k%2 else .43))
+            for dx,dy in ((-.32,-.39),(.16,-.30),(.39,-.21),(-.62,-.09),(.02,-.19)):
+                xx=x+w*dx*flip;yy=y+w*dy
+                self.line([(xx,yy),(xx+max(1,w*.088),yy)],mix(medium,light,.87),1+(w>21))
+            if w>=13:
+                violet=mix(medium,(180,95,246),.34 if self.mode!="night" else .18)
+                self.line([(x+w*.18*flip,y+w*.17),(x+w*.42*flip,y+w*.16),
+                           (x+w*.57*flip,y+w*.13)],violet,1+(w>20))
+            if i%2==0:
+                self.plant(x-2,base+2,5+w*.29,21667+i)
+        # Preserve a small responsive hint high in the left margin.
+        for x,y,w in ((31,247,5),(44,257,7)):
+            self.line([(x,y),(x+1,y+7)],mix(shadow,light,.44))
+            self.polygon([(x-w,y),(x-w*.5,y-3),(x+1,y-5),(x+w*.57,y-3),(x+w,y),(x+3,y+1)],medium)
+            self.line([(x-2,y-4),(x+2,y-3)],light)
 
     def lantern(self,x,y,size,secondary=False):
         q=self.p["amber"]
@@ -580,12 +738,12 @@ class Atelier:
     def stage(self):
         self.terrace = True
         self.sky_field()
-        self.floating(571,110,1.44,18)
-        self.floating(676,127,.89,82)
-        self.floating(682,79,.46,110)
-        self.arch((729,134),113,85,24,(-9,10),541,True)
+        self.skylight_clouds()
+        self.floating(683,97,.45,110)
+        self.skylight_grove()
+        self.arch((738,143),107,82,19,(-13,9),541,True,slant=-.15)
         self.plain()
-        self.arch((670,153),167,135,57,(-26,24),156)
+        self.arch((663,141),166,117,52,(-32,23),156,slant=-.21)
         # Near crag along the extreme right catches the sky through unequal breaks,
         # making the arch read as part of a substantial ruin.
         self.face([(706,-10),(719,-9),(718,348),(691,343),(690,284),(696,257),(689,220),
@@ -593,9 +751,9 @@ class Atelier:
                   seed=6350,sky=.26,detail=1.43,edge=.8)
         self.steps()
         self.vines()
-        self.fungi(39,423,8,58)
-        self.fungi(15,402,6,14)
         self.warm_terrace()
+        self.lit_step_bevels()
+        self.fungi()
         self.lantern(29,232,10,True)
         self.lantern(117,367,32)
         return self.image
