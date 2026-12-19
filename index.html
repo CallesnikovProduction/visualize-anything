@@ -128,15 +128,16 @@
   <section id="agents-panel" class="dialog agents-dialog" role="dialog" aria-modal="true" aria-labelledby="agents-title" aria-describedby="agents-source" hidden>
     <div class="panel-card agents-card">
       <header class="agents-header">
-        <div>
-          <p class="eyebrow"><span class="indicator" aria-hidden="true"></span> Святилище · Голографическая станция</p>
+        <div class="agents-title-block">
+          <p class="eyebrow"><span class="agents-seal" aria-hidden="true"></span> Святилище <span class="agent-wordbreak" aria-hidden="true">/</span> Голографическая станция</p>
           <h2 id="agents-title">Голограммы агентов</h2>
           <p id="agents-source">Локальная демонстрация. Не подключена к работающим агентам.</p>
         </div>
+        <div class="agents-plaque" aria-hidden="true"><span>АРХИВ</span><strong>СТАНЦИЯ 01</strong><span>ДЕМОНСТРАЦИЯ</span></div>
       </header>
       <div class="agents-workspace">
         <div class="agent-stage">
-          <div class="agent-stage-id"><span>ПРОЕКЦИЯ</span><span>DEMO · 01</span></div>
+          <div class="agent-stage-id"><span>Камера проекции</span><span aria-hidden="true" class="agent-stage-ruler"></span><span>Объёмный вид</span></div>
           <div id="agent-preview" class="agent-preview" aria-hidden="true">
             <div class="agent-projector">
               <svg class="agent-plane" viewBox="0 0 360 260"><g fill="none" stroke="currentColor">
@@ -153,15 +154,22 @@
               </svg>
             </div>
           </div>
-          <div class="agent-view-tools" aria-label="Управление проекцией">
-            <button type="button" class="quiet" id="agent-turn-left" aria-label="Повернуть влево">↶</button>
-            <button type="button" class="quiet" id="agent-turn-right" aria-label="Повернуть вправо">↷</button>
-            <button type="button" class="quiet" id="agent-zoom-out" aria-label="Уменьшить проекцию">−</button>
-            <button type="button" class="quiet" id="agent-zoom-in" aria-label="Увеличить проекцию">+</button>
-            <button type="button" class="quiet" id="agent-view-reset">Сброс вида</button>
+          <div class="agent-view-tools" role="group" aria-label="Управление проекцией">
+            <div class="agent-tool-group">
+              <span class="agent-tool-label" aria-hidden="true">ПОВОРОТ</span>
+              <button type="button" class="agent-key" id="agent-turn-left" aria-label="Повернуть влево" title="Повернуть влево"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v2H3v2H1v2h2v2h2v2h2v-2H5V9h6v2h2v3h2V9h-2V7H5V5h2V3z"/></svg></button>
+              <button type="button" class="agent-key" id="agent-turn-right" aria-label="Повернуть вправо" title="Повернуть вправо"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v2H3v2H1v2h2v2h2v2h2v-2H5V9h6v2h2v3h2V9h-2V7H5V5h2V3z" transform="translate(16) scale(-1 1)"/></svg></button>
+            </div>
+            <div class="agent-tool-group">
+              <span class="agent-tool-label" aria-hidden="true">МАСШТАБ</span>
+              <button type="button" class="agent-key" id="agent-zoom-out" aria-label="Уменьшить проекцию" title="Уменьшить проекцию"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7h12v2H2z"/></svg></button>
+              <button type="button" class="agent-key" id="agent-zoom-in" aria-label="Увеличить проекцию" title="Увеличить проекцию"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7h5V2h2v5h5v2H9v5H7V9H2z"/></svg></button>
+            </div>
+            <button type="button" class="agent-key agent-reset-view" id="agent-view-reset">Сброс вида</button>
           </div>
         </div>
         <aside class="agent-inspector" aria-label="Настройки и карточка агента">
+          <div class="agent-plate-title"><span>Запись об агенте</span><i aria-hidden="true"></i></div>
           <div class="agent-info" aria-live="polite">
             <p class="agent-role" id="agent-role"></p>
             <h3 id="agent-name"></h3>
@@ -181,9 +189,13 @@
           </details>
         </aside>
       </div>
-      <nav id="agent-registry" class="agent-registry" aria-label="Агенты демонстрации"></nav>
+      <div class="agent-archive">
+        <div class="agent-archive-title" aria-hidden="true"><span>Каталог агентов</span><i></i></div>
+        <nav id="agent-registry" class="agent-registry" aria-label="Агенты демонстрации"></nav>
+      </div>
       <footer class="agents-footer">
-        <button id="agents-return" class="primary" type="button"><span>Назад</span><svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+        <button id="agents-return" class="agent-exit" type="button"><svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg><span>Назад</span></button>
+        <p>Святилище <span aria-hidden="true">◆</span> Архив проекций</p>
       </footer>
     </div>
   </section>

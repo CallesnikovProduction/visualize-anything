@@ -17,6 +17,25 @@ const checkProjectionBounds=async page=>{
   })
   expect(groups).toEqual([true,true])
 }
+const checkStationControls=async page=>{
+  const box=await page.locator('#agents-panel').evaluate(panel=>{
+    const ids=['agent-turn-left','agent-turn-right','agent-zoom-out','agent-zoom-in','agent-view-reset','agent-select','agents-return']
+    return {
+      width:panel.clientWidth,scrollWidth:panel.scrollWidth,
+      controls:ids.map(id=>{
+        const node=panel.querySelector('#'+id), r=node.getBoundingClientRect()
+        return {id,height:r.height,width:r.width,left:r.left,right:r.right}
+      }),
+    }
+  })
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.width)
+  for(const control of box.controls){
+    expect(control.height,control.id).toBeGreaterThanOrEqual(44)
+    expect(control.width,control.id).toBeGreaterThanOrEqual(44)
+    expect(control.left,control.id).toBeGreaterThanOrEqual(0)
+    expect(control.right,control.id).toBeLessThanOrEqual(box.width+1)
+  }
+}
 const take=(page,name,info)=>page.screenshot({path:info.outputPath(name),animations:'disabled'})
 
 test('real desktop gallery: retained settings focus, live projection, options, roster and reload',async({page},info)=>{
@@ -42,6 +61,7 @@ test('real desktop gallery: retained settings focus, live projection, options, r
   expect(initial.length).toBeGreaterThan(30)
   expect(await page.locator('#agent-emitter polygon').count()).toBeGreaterThan(20)
   await checkProjectionBounds(page)
+  await checkStationControls(page)
   await take(page,'agents-navigator.png',info)
   await page.getByRole('button',{name:'Исполнитель',exact:true}).click()
   await expect(page.locator('#agent-select')).toHaveValue('maker')
@@ -121,9 +141,14 @@ test.describe('touch presentation',()=>{
     await expect(page.locator('#agent-select')).toHaveValue('reviewer')
     await gallery.evaluate(node=>{node.scrollTop=0})
     await checkProjectionBounds(page)
+    await checkStationControls(page)
     await take(page,'agents-mobile.png',info)
     await page.setViewportSize({width:320,height:680})
     await checkProjectionBounds(page)
+    await checkStationControls(page)
+    await page.getByText('Вид и список',{exact:true}).tap()
+    await expect(page.locator('#agent-roster')).toBeVisible()
+    await checkStationControls(page)
     await page.locator('#agents-return').tap()
     await expect(page.locator('#settings-agents')).toBeFocused()
     await expect(page.locator('#hud')).toBeVisible()
