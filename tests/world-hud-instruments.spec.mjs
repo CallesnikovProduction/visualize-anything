@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const snapshot = page => page.evaluate(() => window.__visualizeQA.snapshot())
 const preferencesKey = 'visualize-anything.preferences.1'
+test.use({ hasTouch:true })
 
 test('world instruments preserve focus, atmosphere actions, HUD hiding and phone layout',async({ page },info)=>{
   test.setTimeout(145_000)
@@ -73,6 +74,20 @@ test('world instruments preserve focus, atmosphere actions, HUD hiding and phone
     await expect(worldSettings).toHaveAccessibleName('Настройки')
     await expect(mode).toHaveAccessibleName('Время суток: Дневной свет')
     await page.screenshot({ path:info.outputPath('world-hud-'+width+'.png'),animations:'disabled' })
+    if(width===320){
+      await expect(page.locator('.wordmark > div')).toHaveCSS('clip-path','inset(50%)')
+      expect(await page.locator('.wordmark').ariaSnapshot()).toContain('VISUALIZE')
+      const logo=await page.locator('.brand-rune').boundingBox(), heading=await page.locator('#heading').boundingBox()
+      expect(logo.x+logo.width).toBeLessThan(heading.x)
+      await mode.tap()
+      await expect(mode).toHaveAccessibleName('Время суток: Закат')
+      await worldSettings.tap()
+      await expect(page.locator('#settings-nav-general')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#viewport')).toBeFocused()
+    } else {
+      await expect(page.locator('.wordmark > div')).toHaveCSS('clip-path','none')
+    }
   }
   expect(errors).toEqual([])
 })

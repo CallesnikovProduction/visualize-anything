@@ -266,6 +266,18 @@ select {
   .entry h1 { font-size: clamp(2.05rem,9.4vw,3.10rem); }
   .keys li { gap: .24rem; font-size: .56rem; }
 }
+@media (max-width: 359px) {
+  /* Keep the badge and the readable brand name for assistive technology. */
+  .wordmark > div {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 @media (max-width: 350px) {
   .keys { flex-wrap: wrap; gap: .36rem .6rem; }
   .entry { bottom: calc(var(--hud-bottom) + 82px); }
