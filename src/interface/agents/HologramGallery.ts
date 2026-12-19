@@ -3,6 +3,8 @@ import {
 } from './HologramPreferences.ts'
 import type { AgentId, HologramPreferences } from './HologramPreferences.ts'
 import { projectHologram } from './HologramGeometry.ts'
+import { dressHologramStage } from './HologramStage.ts'
+import './hologram-stage.css'
 
 const child = <T extends HTMLElement>(parent: HTMLElement, id: string): T => {
   const node = parent.querySelector<T>('#' + id)
@@ -42,6 +44,7 @@ export class HologramGallery {
     this.#motion = child<HTMLInputElement>(panel, 'agent-motion')
     this.#roster = child<HTMLElement>(panel, 'agent-roster')
     this.#preview = child<HTMLElement>(panel, 'agent-preview')
+    dressHologramStage(this.#preview)
     this.#title = child<HTMLElement>(panel, 'agent-name')
     this.#role = child<HTMLElement>(panel, 'agent-role')
     this.#description = child<HTMLElement>(panel, 'agent-description')
@@ -159,6 +162,7 @@ export class HologramGallery {
       node.setAttribute('points',face.points)
       node.setAttribute('class',face.depth<0?'agent-face agent-face-far':'agent-face')
       node.setAttribute('data-tone',face.tone)
+      node.setAttribute('data-shade',face.shade)
       return node
     }
     const line=(points:string, className:string) => {
