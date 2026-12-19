@@ -109,6 +109,20 @@ test('production HUD: first settings, focus, day/night, entry, resize and no net
   await page.locator('[data-settings-mood=twilight]').click()
   await expect.poll(async () => (await snapshot(page)).atmosphere).toBe('twilight')
   await expect(page.locator('#world-mode-label')).toHaveText('Сумерки')
+  // The second Escape closes focused settings without claiming that the browser
+  // re-locks from Escape. A real canvas click can resume at the same pose.
+  const paused = (await snapshot(page)).player
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await snapshot(page)).panel).toBe('none')
+  await expect(page.locator('#settings-panel')).toBeHidden()
+  expect((await snapshot(page)).locked).toBe(false)
+  await expect(page.locator('#viewport')).toBeFocused()
+  await page.locator('#viewport canvas').click()
+  await expect.poll(async () => (await snapshot(page)).locked).toBe(true)
+  expect((await snapshot(page)).player.feet).toEqual(paused.feet)
+  expect((await snapshot(page)).player.yaw).toBeCloseTo(paused.yaw,4)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#settings-panel')).toBeVisible()
   expect(await framedEntry()).toBe(true)
 
   await page.setViewportSize({width: 420, height: 760})
