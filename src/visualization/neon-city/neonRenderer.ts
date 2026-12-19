@@ -55,10 +55,25 @@ function coloredBox(ctx:PaintContext,project:Project,b:NeonBlock,palette:string,
   const c=neonBlockColor(palette,b.material)
   const accent=b.material==='light'||b.material==='edge'
   const textural=b.material==='side'||b.material==='glass'
-  const level=accent?.45+.55*unit(emission/100):1
+  const intensity=unit(emission/100),level=accent?.33+.67*intensity:1
   const gain=(n:number)=>tint(c,Math.round(n*level*40)/40)
+  const glow=neonBlockColor(palette,'edge'),highlight=neonBlockColor(palette,'light')
   const edge=b.material==='side'?'#9b75c763':b.material==='water'?'#77f1f89c':undefined
-  box(ctx,project,b,[gain(textural?.85:.86),gain(textural?1.13:1.04),gain(accent?1.05:1.36)],edge)
+  const cap=accent&&b.h<.16&&Math.max(b.w,b.d)>.36
+  const tall=b.material==='side'&&b.h>=.89
+  box(ctx,project,b,[gain(textural?.85:.86),gain(textural?1.13:1.04),gain(cap?.86:accent?1.18:1.36)],edge)
+  if(intensity>.25&&(cap||tall)){
+    const up=flat(project,b.x,b.y+b.h,b.z,b.w,b.d)
+    const rails:readonly [XY,XY][]=cap?[[up[3],up[2]],[up[2],up[1]]]:
+      [[up[2],project(b.x+b.w*.5,b.y,b.z+b.d*.5)],[up[3],up[2]]]
+    const hex=(v:number)=>Math.round(v).toString(16).padStart(2,'0')
+    // Draw the same real ridge twice, with a quiet translucent skirt around its bright pixel core.
+    for(const [a,d] of rails){
+      line(ctx,a,d,glow+hex(27*intensity),5)
+      line(ctx,a,d,glow+hex(66*intensity),2.6)
+      line(ctx,a,d,highlight+hex(211*intensity),1)
+    }
+  }
 }
 function depthKey(b:NeonBlock){return b.x+b.z+.12*(b.w+b.d)+b.y*.045}
 function ordered(blocks:readonly NeonBlock[]){return [...blocks].sort((a,b)=>depthKey(a)-depthKey(b))}
@@ -100,12 +115,28 @@ function terrain(ctx:PaintContext,project:Project,cells:readonly Shore[]){
     const light=['#2c3155','#303660','#373962','#252f57'][Math.floor(r*4)]
     const surface=p.height-.084
     box(ctx,project,{x,y:surface-p.depth,z,w:1.018,h:p.depth,d:1.018,material:'stone'},[dark,light,tint(p.tint,.78+r*.43)])
-    if(!at.has((p.x+1)+':'+p.z+':'+p.height)||!at.has(p.x+':'+(p.z+1)+':'+p.height)){
+    const east=!at.has((p.x+1)+':'+p.z+':'+p.height)
+    const south=!at.has(p.x+':'+(p.z+1)+':'+p.height)
+    if(east||south){
+      // Narrow raised ledges and fractured cliff ribs share the terrace's actual perspective.
+      for(let j=0;j<3;j++){
+        if(hash(p.x+j*7,p.z)>.76)continue
+        const u=(j-1)*.28, deep=p.depth*(.54+.31*hash(p.x+j,p.z+3))
+        const rock=hash(p.x+j+57,p.z)>.41?'#404061':'#272849'
+        if(east)box(ctx,project,{x:x+.514,y:surface-deep,z:z+u,w:.11,h:deep*.72,d:.15,material:'stone'},[dark,rock,'#505473'])
+        if(south)box(ctx,project,{x:x+u,y:surface-deep,z:z+.514,w:.16,h:deep*.80,d:.115,material:'stone'},[rock,light,'#4e5471'])
+      }
       const north=project(x+.49,surface,z+.49)
-      line(ctx,project(x+.48,surface,z-.48),north,'#6fb9c678')
-      line(ctx,north,project(x-.48,surface,z+.48),'#8f72e89c')
+      line(ctx,project(x+.48,surface,z-.48),north,east?'#6fd3d6af':'#6fb9c62c')
+      line(ctx,north,project(x-.48,surface,z+.48),south?'#9372e8c1':'#8f72e932')
       const a=project(x+.47,surface-p.depth*.33,z+.46)
       ctx.fillStyle='#775ca38c';ctx.fillRect(Math.floor(a[0]),Math.floor(a[1]),r>.42?2:1,1)
+      if(r>.37){
+        const moss=flat(project,x+(east?.36:-.18),surface+.004,z+(south?.35:-.11),.19+r*.31,.18+r*.26)
+        poly(ctx,moss,r>.66?'#668169':'#4c756b')
+        const stud=project(x+(east?.20:-.26),surface+.005,z+(south?.28:-.24))
+        ctx.fillStyle=r>.70?'#b8a769':'#719878';ctx.fillRect(Math.floor(stud[0]),Math.floor(stud[1]),2,1)
+      }
     }
     if(r>.31){
       const xy=project(x-.19,surface+.01,z+.15)
@@ -124,11 +155,14 @@ function atmosphereGrid(ctx:PaintContext,project:Project,width:number,height:num
   ctx.lineWidth=1
   for(let x=3;x<width;x+=step)line(ctx,[x,top],[x,horizon],'#9286d914')
   for(let y=top;y<horizon;y+=step)line(ctx,[0,y],[width,y],'#8a84cb14')
+  ctx.save()
+  ctx.beginPath();ctx.rect(0,height*.46,width,height*.55);ctx.clip()
   for(let k=-22;k<=22;k++){
-    const alpha=k%4===0?'#ab88e94a':'#6d78ac29'
+    const alpha=k%4===0?'#ab88e93f':'#6d78ac24'
     line(ctx,project(cx+k,-1.77,cz-23),project(cx+k,-1.77,cz+23),alpha)
     line(ctx,project(cx-23,-1.77,cz+k),project(cx+23,-1.77,cz+k),alpha)
   }
+  ctx.restore()
   // Sampled pixels, not a pure neon framebuffer. Larger star pixels stay sparse.
   for(let i=0;i<90;i++){
     const x=Math.floor(hash(i,78)*width),y=Math.floor(hash(i,11)*height*.73)
@@ -191,6 +225,23 @@ function reflect(ctx:PaintContext,project:Project,lots:readonly NeonRenderLot[],
     }
   }
 }
+function cityTrace(ctx:PaintContext,project:Project,cx:number,cz:number,r:number,front:boolean){
+  for(let i=0;i<108;i++){
+    const a=i/108*Math.PI*2,b=(i+1)/108*Math.PI*2
+    const onFront=Math.cos(a)+Math.sin(a)>0
+    if(onFront!==front||i%29===18)continue
+    const A=project(cx+Math.cos(a)*r,-.56,cz+Math.sin(a)*r*.81)
+    const B=project(cx+Math.cos(b)*r,-.56,cz+Math.sin(b)*r*.81)
+    line(ctx,A,B,front?'#9d7dea76':'#8377e449')
+    if(i%9===2){
+      ctx.fillStyle=front?'#caceffd7':'#9ec9e9a1';ctx.fillRect(Math.floor(A[0])-1,Math.floor(A[1])-1,2,2)
+      if(i%18===2){
+        ctx.fillStyle='#7792ce67';ctx.fillRect(Math.floor(A[0])-2,Math.floor(A[1]),4,1)
+      }
+    }
+  }
+}
+
 function lowerLink(ctx:PaintContext,project:Project,lots:readonly NeonRenderLot[]){
   const nodes=lots.map(placement).sort((a,b)=>a.x+a.z-b.x-b.z)
   const seen=new Set<string>()
@@ -251,6 +302,7 @@ export function mountNeonRenderer(host:HTMLElement) {
     const project:Project=(x,y,z)=>[ox+((x-cx)-(z-cz))*scale,oy+((x-cx)+(z-cz))*scale*floor-y*scale]
     atmosphereGrid(paint,project,width,height,cx,cz)
     reflect(paint,project,lots,span)
+    cityTrace(paint,project,cx,cz,span*.355,false)
     const cells=islands(minX,maxX,minZ,maxZ)
     terrain(paint,project,cells);lowerLink(paint,project,lots)
     for(const [x,z,y,l,w] of [
@@ -288,9 +340,10 @@ export function mountNeonRenderer(host:HTMLElement) {
         paint.fillStyle='#e3f8ff';paint.fillRect(Math.floor(m[0])-2,Math.floor(m[1]),4,2)
       }
     }
+    cityTrace(paint,project,cx,cz,span*.355,true)
     ambient=Array.from({length:26},(_,i)=>{
       const x=Math.floor(i%13)*(width-30)/12+15,y=Math.floor(height*.19+Math.floor(i/13)*height*.36)
-      return {x,y:y+hash(i,27)*4,phase:i*2.399}
+      return {x,y,phase:i*2.399}
     })
     visible.drawImage(staticScene,0,0)
     last=-Infinity
