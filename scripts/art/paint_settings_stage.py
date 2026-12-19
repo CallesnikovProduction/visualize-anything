@@ -176,6 +176,32 @@ class Atelier:
         c=tint if tint is not None else self.p["stone"][0]
         self.image.paste(c, (0,0,self.w,self.h), mask)
 
+    def emit(self, color, lobes):
+        """Local light addition, composed before the solid pixel silhouettes.
+
+        Lobes use source pixel centres and finite radii; coverage is smooth,
+        layered, and never acts as a global blur or boosts the UI.
+        """
+        if not lobes:
+            return
+        xmin=max(0,math.floor(min(x-rx for x,y,rx,ry,gain in lobes)))
+        xmax=min(self.w-1,math.ceil(max(x+rx for x,y,rx,ry,gain in lobes)))
+        ymin=max(0,math.floor(min(y-ry for x,y,rx,ry,gain in lobes)))
+        ymax=min(self.h-1,math.ceil(max(y+ry for x,y,rx,ry,gain in lobes)))
+        pixels=self.image.load()
+        for y in range(ymin,ymax+1):
+            for x in range(xmin,xmax+1):
+                remaining=1.
+                for cx,cy,rx,ry,gain in lobes:
+                    distance=math.hypot((x-cx)/rx,(y-cy)/ry)
+                    if distance<1:
+                        remaining*=1.-gain*smooth_falloff(distance)
+                if remaining>.997:
+                    continue
+                base=pixels[x,y]
+                alpha=1.-remaining
+                pixels[x,y]=tuple(round(v+(255-v)*alpha*c/255) for v,c in zip(base,color))
+
     def warm_terrace(self):
         """Apply one irradiance field to the finished terrace, seam to seam.
 
@@ -190,13 +216,24 @@ class Atelier:
             for x in range(min(303,self.w)):
                 main=smooth_falloff(math.hypot((x-112)/154.0,(y-361)/104.0))
                 small=smooth_falloff(math.hypot((x-29)/59.0,(y-224)/48.0))
-                amount=(.54*main+.19*small)*power
+                amount=(.65*main+.224*small)*power
                 if amount<=.002:
                     continue
                 here=p[x,y]
                 # Let deep cracks catch a little bounce without washing them out.
                 diffuse=.60+.40*CLAMP(((here[0]+here[1]+here[2])/3-18)/45)
                 p[x,y]=mix(here,amber,amount*diffuse)
+
+    def lantern_radiance(self,x,y,size):
+        """Separate the gold air around the flame from the diffuse stone pool."""
+        gain=.75+.25*self.p["lampLight"]
+        center=y-size*.62
+        gold=mix(self.p["amber"][1],(255,154,64),.25)
+        self.emit(gold, (
+            (x,center-size*.20,size*2.12,size*2.18,.36*gain),
+            (x,center,size*1.23,size*1.48,.46*gain),
+            (x+size*.43,y-size*.18,size*1.10,size*.67,.18*gain),
+        ))
 
     def suspended_air(self, boundary):
         """Dark open space on the left: no slab, false wall or contour behind text."""
@@ -641,13 +678,27 @@ class Atelier:
         }[self.mode]
         bed=((40,413,13,16),(64,443,19,29),(97,450,27,35),(126,447,13,17),(146,454,10,13),
              (34,443,7,12),(118,424,9,13),(78,420,8,9))
-        pixels=self.image.load()
-        for y in range(388,H):
-            for x in range(2,186):
-                k=max(smooth_falloff(math.hypot((x-a)/(w+19),(y-b)/31)) for a,b,w,_ in bed)
-                if k>.008:
-                    violet=mix(medium,(162,77,250),.19 if self.mode!="night" else .11)
-                    pixels[x,y]=mix(pixels[x,y],violet,k*(.30 if self.mode!="day" else .18))
+        glow={
+            "day":(160,95,248),"sunset":(181,79,255),
+            "twilight":(175,94,255),"night":(143,104,255),
+        }[self.mode]
+        strength={"day":.72,"sunset":1.0,"twilight":.93,"night":.97}[self.mode]
+        small=((31,247,5),(44,257,7))
+        # Stone reflects along shallow ovals below/beside the caps. The
+        # compact contact at each stem will be drawn on top afterwards.
+        received=[]
+        halo=[]
+        for x,base,w,h in bed:
+            cap=base-h-w*.24
+            halo.append((x,cap-2,w*1.60+10,w*1.45+10,strength*(.21+w*.0072)))
+            if w>=13:
+                halo.append((x,cap,w*.93+8,w*.63+8,strength*.20))
+            received.append((x+w*.35,base-7,w*1.69+15,w*.65+10,strength*(.10+w*.004)))
+        for x,y,w in small:
+            halo.append((x,y-2,w*2.5+4,w*2.5+4,strength*.35))
+            received.append((x+4,y+7,w*2+9,w+5,strength*.16))
+        self.emit(mix(glow,medium,.23),received)
+        self.emit(glow,halo)
         for i,(x,base,w,h) in enumerate(sorted(bed,key=lambda k:k[1])):
             y=base-h
             flip=-1 if i%3==1 else 1
@@ -669,10 +720,13 @@ class Atelier:
             shape([(-.44,-.22),(-.11,-.36),(.14,-.37),(.32,-.30),(.64,-.21),
                    (.78,-.04),(.55,.03),(.26,-.08),(-.02,-.05),(-.11,-.10),(-.43,-.07)],
                   mix(medium,light,.42))
+            bright=mix(light,(251,233,255),.61)
+            self.line([(x-w*.47*flip,y-w*.34),(x-w*.33*flip,y-w*.44),
+                       (x-w*.15*flip,y-w*.51),(x+w*.01*flip,y-w*.48)],bright,1+(w>=13))
             for k in range(5):
                 x1=x+w*(-.67+k*.33)*flip
                 self.line([(x1,y+w*.104),(x+w*(-.45+k*.225)*flip,y+w*.18),
-                           (x+w*(-.15+k*.073)*flip,y+w*.131)],mix(shadow,light,.59 if k%2 else .43))
+                           (x+w*(-.15+k*.073)*flip,y+w*.131)],mix(shadow,light,.82 if k%2 else .62))
             for dx,dy in ((-.32,-.39),(.16,-.30),(.39,-.21),(-.62,-.09),(.02,-.19)):
                 xx=x+w*dx*flip;yy=y+w*dy
                 self.line([(xx,yy),(xx+max(1,w*.088),yy)],mix(medium,light,.87),1+(w>21))
@@ -683,10 +737,11 @@ class Atelier:
             if i%2==0:
                 self.plant(x-2,base+2,5+w*.29,21667+i)
         # Preserve a small responsive hint high in the left margin.
-        for x,y,w in ((31,247,5),(44,257,7)):
-            self.line([(x,y),(x+1,y+7)],mix(shadow,light,.44))
+        for x,y,w in small:
+            self.line([(x,y),(x+1,y+7)],mix(shadow,light,.61))
             self.polygon([(x-w,y),(x-w*.5,y-3),(x+1,y-5),(x+w*.57,y-3),(x+w,y),(x+3,y+1)],medium)
-            self.line([(x-2,y-4),(x+2,y-3)],light)
+            self.line([(x-2,y-4),(x+2,y-3)],mix(light,(249,229,255),.58))
+            self.line([(x-2,y+1),(x+2,y+1)],mix(light,medium,.32))
 
     def lantern(self,x,y,size,secondary=False):
         q=self.p["amber"]
@@ -725,7 +780,17 @@ class Atelier:
         poly([(-.69,0),(.52,.07),(.68,-.14),(.60,-1.18),(.34,-1.30),(-.49,-1.38),(-.69,-1.19)],metal)
         poly([(-.48,-.14),(.24,-.12),(.28,-1.04),(-.45,-1.12)],mix(q[0],q[1],.61))
         poly([(.31,-.14),(.54,-.23),(.53,-1.05),(.33,-1.04)],mix(q[0],q[1],.36))
+        if self.terrace:
+            # Hot glass around the wick; deliberately leave dark cutout seams
+            # around metal and keep the flame and hot glints hard-edged.
+            poly([(-.44,-.20),(.18,-.18),(.26,-.42),(.16,-.80),(-.13,-.96),
+                  (-.39,-.76),(-.43,-.50)],mix(q[1],(255,213,113),.63))
+            poly([(.34,-.25),(.49,-.29),(.5,-.78),(.36,-.85)],mix(q[1],q[2],.34))
         poly([(-.23,-.22),(.13,-.22),(.18,-.48),(.03,-.58),(-.03,-.83),(-.17,-.68),(-.17,-.51),(-.29,-.45)],q[2])
+        if self.terrace:
+            poly([(-.11,-.23),(.08,-.23),(.10,-.42),(.04,-.50),(-.005,-.64),(-.105,-.50)],
+                 (255,249,215))
+            self.line(pts([(.13,-.34),(.17,-.44),(.15,-.57)]),(255,224,154),max(1,round(size*.075)))
         self.line(pts([(-.09,-.16),(-.07,-1.09)]),copper,max(1,round(size*.095)))
         self.line(pts([(-.64,-.29),(.27,-.25),(.59,-.35)]),copper,max(1,round(size*.076)))
         poly([(-.77,-1.15),(-.53,-1.35),(-.32,-1.42),(-.22,-1.56),(.10,-1.58),(.27,-1.45),
@@ -752,6 +817,8 @@ class Atelier:
         self.steps()
         self.vines()
         self.warm_terrace()
+        self.lantern_radiance(29,232,10)
+        self.lantern_radiance(117,367,32)
         self.lit_step_bevels()
         self.fungi()
         self.lantern(29,232,10,True)
