@@ -60,3 +60,13 @@ test('all projected constructions stay inside the station when spinning at the z
     assert.deepEqual(geometry.emitter,projectHologram(id,yaw,1).emitter)
   }
 })
+
+test('the stationary emitter clears the visible floor aperture across its full orbit',()=>{
+  for(let yaw=0;yaw<360;yaw+=2){
+    const geometry=projectHologram('navigator',yaw,1.45)
+    const points=geometry.emitter.flatMap(face=>face.points.split(' ').map(value=>value.split(',').map(Number)))
+    assert.ok(points.length>32)
+    assert.ok(points.every(([x,y])=>x>=6&&x<=354&&y>=10&&y<=255),`emitter at ${yaw}°`)
+    assert.deepEqual(geometry.emitter,projectHologram('maker',yaw,.72).emitter)
+  }
+})
