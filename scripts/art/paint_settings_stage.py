@@ -14,6 +14,8 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
+from stone_finish import StoneFinish
+
 HERE = Path(__file__).resolve().parent
 DEST = HERE.parents[1] / "public/art/settings-stage"
 MODES = ("day", "sunset", "twilight", "night")
@@ -80,6 +82,8 @@ class Atelier:
         self.r = random.Random(62917)
         self.lights = ((117, 366, 171, 1.0), (29, 232, 67, .35))
         self.terrace = False
+        stone=self.p["stone"]
+        self.minerals=StoneFinish((stone[0],stone[4],self.p["leaves"][2]))
 
     def polygon(self, pts, c):
         self.d.polygon(grid(pts), fill=c)
@@ -165,6 +169,8 @@ class Atelier:
                 cc=mix(c,self.hue(x+x0,y+y0,level+.18,sky,warm,pigment),
                        edge*r.uniform(.42,.94))
                 d.line(grid([(x,y+1),(xx,yy+1)]),fill=cc,width=r.choice((1,1,1,2)))
+        if self.terrace and pigment=="stone" and detail>=1.0 and sky>=.11:
+            self.minerals.paint(pts,mask,(x0,y0),layer,seed,level,sky)
         self.image.paste(layer,(x0,y0),mask)
 
     def occlusion(self, points, *, softness, opacity, tint=None):
@@ -216,12 +222,12 @@ class Atelier:
             for x in range(min(303,self.w)):
                 main=smooth_falloff(math.hypot((x-112)/154.0,(y-361)/104.0))
                 small=smooth_falloff(math.hypot((x-29)/59.0,(y-224)/48.0))
-                amount=(.65*main+.224*small)*power
+                amount=(.604*main+.224*small)*power
                 if amount<=.002:
                     continue
                 here=p[x,y]
                 # Let deep cracks catch a little bounce without washing them out.
-                diffuse=.60+.40*CLAMP(((here[0]+here[1]+here[2])/3-18)/45)
+                diffuse=.43+.57*CLAMP(((here[0]+here[1]+here[2])/3-19)/43)
                 p[x,y]=mix(here,amber,amount*diffuse)
 
     def lantern_radiance(self,x,y,size):
@@ -346,6 +352,17 @@ class Atelier:
                 self.polygon([(xx-ss*.67,yy-ss*.20),(xx-ss*.38,yy-ss*.32),(xx-ss*.22,yy-ss*.58),
                               (xx+ss*.19,yy-ss*.49),(xx+ss*.42,yy-ss*.32),(xx+ss*.65,yy-ss*.30),
                               (xx+ss*.54,yy-ss*.14),(xx,yy-ss*.05)],colors[2+(k%3==1)])
+                # Three asymmetrical little masses catch the sky at different
+                # heights, so distant crowns no longer read as flat cutouts.
+                for z in range(3):
+                    nx=xx+ss*r.uniform(-.69,.57)
+                    ny=yy-ss*r.uniform(.24,.66)
+                    step=ss*r.uniform(.12,.34)
+                    c=mix(colors[2],q["clouds"][2],
+                          (.46 if self.mode=="sunset" else .27)*(1-z*.16))
+                    self.polygon([(nx-step,ny+1),(nx-step*.64,ny-1),
+                                  (nx,ny-1),(nx+step*.21,ny-2),(nx+step*.63,ny-1),
+                                  (nx+step,ny),(nx+step*.20,ny+2),(nx-step*.6,ny+2)],c)
                 if k%2==0:
                     self.line([(xx-ss*.46,yy-ss*.30),(xx-ss*.29,yy-ss*.45),
                                (xx-ss*.02,yy-ss*.45)],colors[3],1)
@@ -441,6 +458,23 @@ class Atelier:
                       level-.16,seed=seed+i,sky=.11,detail=.69,edge=.44)
             self.face([dd,cc,bb,aa], level,seed=seed*271+i,sky=(.29 if behind else .15),
                       detail=1.55,edge=1.0)
+            if self.terrace and not behind and i in (1,2,3,4,5):
+                # Warm sky energy reaches the inward face of three neighboring
+                # worn stones, not the mortar or the shadowed outer lip.
+                tint,weight={
+                    "day":((224,213,162),.39),"sunset":((231,146,116),.55),
+                    "twilight":((181,132,186),.34),"night":((97,142,192),.226),
+                }[self.mode]
+                span=bd-ad
+                a1,b1=ad+span*.11,ad+span*(.66+(i%3)*.078)
+                # Keep every vertex within the source radial block and leave
+                # variable-depth chips at points where the material turns away.
+                A,B=pt(a1,rx+3,ry+2.3),pt(b1,rx+3,ry+2.3)
+                BB,AA=pt(b1,rx+9+(i%3)*3,ry+6+i%4),pt(a1,rx+8+i%4,ry+7)
+                wear=mix(self.hue(*A,level+.12,.31),tint,weight*(.61 if i in (1,5) else 1))
+                self.polygon(chipped_edges([A,B,BB,AA],random.Random(seed+i*1049),1.4),wear)
+                self.line([pt(a1+span*.02,rx+4,ry+3),pt(a1+span*.34,rx+4,ry+3)],
+                          mix(wear,tint,.29),1+(i==3))
             self.face([aa,bb,pt(bd,rx+4,ry+3),pt(ad,rx+5,ry+4)],
                       level+.15,seed=seed*164+i,sky=.25,detail=.62,edge=.9)
             if i in ({2,3,5} if rx>150 else {2,4,7}):
@@ -531,27 +565,35 @@ class Atelier:
             spans=(ya-horizon[1])*.0135, (yb-horizon[1])*.0135
             anchors=[-686]
             while anchors[-1]<829:
-                anchors.append(anchors[-1]+ra.uniform(57,163))
+                anchors.append(anchors[-1]+ra.uniform(61,145))
             for j,(left,right) in enumerate(zip(anchors,anchors[1:])):
                 ax=horizon[0]+left*spans[0]; bx=horizon[0]+right*spans[0]
                 dx=horizon[0]+left*spans[1]; cx=horizon[0]+right*spans[1]
                 if ax > W+50 and dx > W+50 or bx < -25 and cx < -25:
                     continue
                 bottom=yb-ra.uniform(1.4,4.8)
-                cut=ra.uniform(1,6)
-                p=[(ax+2,ya+1),(bx-2.6,ya+1),(cx-1,bottom-cut),
-                   (cx-cut-2,bottom),(dx+3,bottom),(dx+1,bottom-cut)]
+                cut=ra.uniform(1.8,7.8)
+                # Flat horizontal flags, but corner cuts and unequal mortar
+                # widths keep one plane from reading as one repeated texture.
+                p=[(ax+2,ya+1),(bx-2.6,ya+1),(bx+.1,ya+3),
+                   (cx-1,bottom-cut),(cx-cut-2,bottom),(dx+6,bottom+.1),
+                   (dx+3,bottom-2.2),(dx+1,bottom-cut)]
                 # At the lamp's flat landing, stone variation stays limited
                 # to mineral texture; never darkening successive rows like steps.
                 flat_apron=CLAMP((275-(ax+bx+dx+cx)*.25)/145)*CLAMP((yb-297)/82)
                 v=ra.uniform(.20,.34)+(i/len(planes))*.055
                 v=v*(1-flat_apron)+.306*flat_apron
-                self.face(p,v,seed=31531+i*89+j,sky=.158 if j%3==0 else .094,
-                          edge=.64*(1-flat_apron*.58))
+                self.face(p,v,seed=31531+i*89+j,sky=.176 if j%3==0 else .125,
+                          detail=1.20 if i>1 else .75,edge=.60*(1-flat_apron*.54))
                 if (i*11+j)%4==0 and i>1:
                     self.face([(ax+8,ya+4),(bx-14,ya+5),(cx-22,yb-12),
                                (dx+18,yb-8),(dx+22,yb-13)],v-.11,seed=i*55+j,
                               sky=.14,warm=.46,pigment="puddle",detail=.38)
+                    # Water catches the actual local sky in broken, short marks.
+                    c=mix(self.hue(cx,yb,.48,.31,pigment="puddle"),self.p["clouds"][1],.23)
+                    self.line([(ax+11,ya+7),(min(bx-16,ax+25),ya+6)],c)
+                    if i>3 and bx-ax>30:
+                        self.line([(dx+20,yb-13),(dx+31,yb-13),(dx+37,yb-14)],c)
         r=random.Random(980)
         for i in range(36):
             yy=r.uniform(384,450); xx=r.uniform(10,690)
@@ -605,7 +647,7 @@ class Atelier:
     def lit_step_bevels(self):
         """Catch a few true stone rims; thin light, not a new false tread."""
         for i,(y0,x0,y1,x1,amount) in enumerate((
-            (329,100,323,167,.26), (384,58,377,113,.45), (374,149,370,193,.36),
+            (329,100,323,167,.29), (384,58,377,113,.58), (374,149,370,193,.43),
         )):
             c=mix(self.hue(x0,y0,.55,.17),self.p["amber"][1],
                   amount*self.p["lampLight"])
@@ -699,6 +741,9 @@ class Atelier:
             received.append((x+4,y+7,w*2+9,w+5,strength*.16))
         self.emit(mix(glow,medium,.23),received)
         self.emit(glow,halo)
+        glint=mix(self.hue(125,438,.55,.23),glow,.39 if self.mode!="day" else .27)
+        self.line([(78,439),(87,439),(91,440),(98,440)],glint)
+        self.line([(109,442),(116,441),(126,441),(128,440)],glint)
         for i,(x,base,w,h) in enumerate(sorted(bed,key=lambda k:k[1])):
             y=base-h
             flip=-1 if i%3==1 else 1
@@ -706,6 +751,10 @@ class Atelier:
                 self.polygon([(x+dx*w*flip,y+dy*w) for dx,dy in points],c)
             self.occlusion([(x-w*.42,base),(x+w*.59,base-1),(x+w*.57,base+4),
                             (x-w*.48,base+3)],softness=1.15,opacity=.42)
+            if w>15:
+                foot=self.hue(x,base,.14,.075)
+                self.polygon([(x-w*.16,base-1),(x+w*.14,base-1),
+                              (x+w*.17,base+1),(x+w*.04,base+3),(x-w*.19,base+2)],foot)
             self.polygon([(x-w*.16,y+1),(x+w*.11,y+2),(x+w*.12,base-w*.18),
                           (x+w*.19,base-3),(x-w*.06,base),(x-w*.15,base-w*.18)],shadow)
             self.line([(x-w*.040,y+2),(x+w*.009,base-w*.27),(x+w*.07,base-2)],
@@ -797,8 +846,78 @@ class Atelier:
               (.53,-1.40),(.72,-1.16),(.32,-1.10),(-.37,-1.14)],metal)
         self.line(pts([(-.64,-1.21),(-.43,-1.41),(-.21,-1.48),(.10,-1.51)]),
                   copper,max(1,round(size*.11)))
+        if self.terrace:
+            # Warm reflected light on brass flanges; corners stay black cast iron.
+            brass=mix(copper,q[1],.59)
+            for A,B in (((-.59,-.24),(-.60,-.79)),((.53,-.31),(.54,-.78)),
+                        ((-.47,-1.29),(-.27,-1.42)),((-.42,.05),(-.14,.07)),((.28,-1.14),(.54,-1.19))):
+                self.line(pts([A,B]),brass,max(1,round(size*.039)))
+            self.line(pts([(-.35,-.90),(-.33,-.62),(-.30,-.59)]),
+                      mix(q[1],q[2],.65),max(1,round(size*.042)))
+            self.line(pts([(.38,-.69),(.39,-.47)]),mix(q[1],q[2],.53),
+                      max(1,round(size*.041)))
         self.line(pts([(-.20,-1.60),(-.17,-1.73),(-.04,-1.78),(.12,-1.72),(.17,-1.60)]),
                   mix(metal,q[0],.25),max(1,round(size*.13)))
+
+    def settled_grounds(self):
+        """Bedrock and lichen compose around the visible foot, not over the menu."""
+        rocks=(
+            (28,428,18,9),(48,443,20,12),(137,429,15,7),(157,418,18,8),
+            (184,401,12,7),(218,425,16,9),(345,439,23,10),(630,425,34,11),
+            (651,398,21,11),(676,371,28,12),
+        )
+        for i,(x,y,w,h) in enumerate(rocks):
+            self.occlusion([(x-w,y),(x+w*.76,y-h*.10),(x+w+3,y+h*.42),
+                            (x+w*.45,y+h*.65),(x-w,y+h*.48)],softness=1.4,opacity=.49)
+            self.face([(x-w,y-2),(x+w*.44,y-h*.17),(x+w*.72,y+h*.13),(x+w*.33,y+h*.52),
+                      (x-w*.6,y+h*.35)],.25,seed=17791+i,sky=.15,detail=1.15,edge=.44)
+            self.face([(x-w,y-2),(x-w*.53,y-h*.76),(x+w*.23,y-h*.94),
+                       (x+w*.76,y-h*.56),(x+w*.71,y-h*.13),(x+w*.45,y+h*.02)],
+                      .46+(i%3)*.026,seed=12571+i,sky=.26,detail=1.26,edge=.95)
+            if i in (0,1,4,6,7,9):
+                self.plant(x+w*.19,y-h*.58,4+w*.25,20455+i)
+        # A split plinth under the foremost fungi gives their feet a shared
+        # belonging. It terminates at a real dark crack with a worn upper lip.
+        self.occlusion([(46,435),(133,437),(174,443),(166,451),(132,456),(50,452)],
+                       softness=1.2,opacity=.43)
+        self.face([(40,431),(63,421),(119,422),(143,429),(175,431),(172,441),
+                   (119,449),(76,448),(41,443)],
+                  .25,seed=91031,sky=.13,detail=1.20,edge=.49)
+        self.face([(40,431),(59,417),(73,417),(113,413),(135,418),(144,424),
+                   (175,430),(148,437),(111,442),(72,440),(50,436)],
+                  .46,seed=91032,sky=.25,detail=1.55,edge=.94)
+        # A thin wedge of near masonry ties the column to the stone plane.
+        self.occlusion([(440,400),(484,407),(510,422),(500,441),(434,439),(412,428)],
+                       softness=2.8,opacity=.45)
+        self.face([(444,404),(479,409),(493,419),(487,427),(443,425),(423,419)],
+                  .29,seed=44589,sky=.19,detail=1.3,edge=.53)
+
+    def terrace_growth(self):
+        """Two asymmetrical leafy clumps seated in existing joints."""
+        leaves=self.p["leaves"]
+        anchors=((11,442,34),(153,428,28),(685,430,28))
+        for i,(x,y,h) in enumerate(anchors):
+            r=random.Random(626+i)
+            for j in range(3+i%2):
+                side=(-1 if j%2 else 1)
+                cx=x+side*(2+j*5)
+                ey=y-h*r.uniform(.51,1.04)
+                ex=cx+side*r.uniform(5,16)
+                self.line([(cx,y),(cx+side*4,y-10),(ex-side*2,ey+3),(ex,ey)],
+                          mix(leaves[0],leaves[1],.47),2)
+                for z in range(2):
+                    w=r.uniform(5,12)
+                    lx=ex-side*float(z*4)
+                    ly=ey+z*7
+                    self.polygon([(lx-side*2,ly+4),(lx+side*w*.44,ly-2),
+                                  (lx+side*w*.82,ly-6),(lx+side*w*1.02,ly-5),
+                                  (lx+side*w*.72,ly+1),(lx+side*w*.26,ly+4)],
+                                 leaves[2+(j%2)])
+                    self.line([(lx,ly+3),(lx+side*w*.47,ly),(lx+side*w*.78,ly-3)],
+                              mix(leaves[3],self.p["clouds"][1],.16))
+        # Occasional small dark moss ovals below the side wall, not a tiled hedge.
+        for i,(x,y,n) in enumerate(((4,375,8),(37,420,9),(142,423,11),(216,437,10))):
+            self.plant(x,y,n,11101+i)
 
     def stage(self):
         self.terrace = True
@@ -815,6 +934,8 @@ class Atelier:
                    (702,191),(692,148),(701,118),(689,85),(701,46)],.248,
                   seed=6350,sky=.26,detail=1.43,edge=.8)
         self.steps()
+        self.settled_grounds()
+        self.terrace_growth()
         self.vines()
         self.warm_terrace()
         self.lantern_radiance(29,232,10)
