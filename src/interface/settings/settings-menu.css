@@ -86,6 +86,32 @@
   image-rendering:pixelated;
   pointer-events:none;
 }
+/* Sunset slice: three registered static plates, composited behind the
+   untouched controls. Remain on the proved fallback until all planes decode. */
+.settings-scenic-planes {
+  display:none;
+  position:absolute;
+  inset:0;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  overflow:hidden;
+  pointer-events:none;
+}
+.settings-scenic-plane {
+  display:block;
+  grid-area:1 / 1;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  object-fit:cover;
+  image-rendering:pixelated;
+}
+.settings-stage[data-scenery="layered"] {
+  mask-image:linear-gradient(90deg,transparent,#000 7% 94%,transparent),
+             linear-gradient(transparent,#000 5% 93%,transparent);
+}
+.settings-stage[data-scenery="layered"] .settings-scene { visibility:hidden; }
+.settings-stage[data-scenery="layered"] .settings-scenic-planes { display:grid; }
 .settings-card {
   --settings-column:clamp(159px,18.4vw,224px);
   --settings-gutter:clamp(12px,1.5vw,22px);
@@ -563,6 +589,9 @@
     transform:none;
     mask-image:linear-gradient(transparent,#000a 8%,#000e 16% 52%,#000b 69%,transparent);
     mask-composite:add;
+  }
+  .settings-stage[data-scenery="layered"] {
+    mask-image:linear-gradient(transparent,#000d 6%,#000 17% 51%,#000b 67%,transparent);
   }
   .settings-heading {
     min-height:clamp(116px,34vw,143px);

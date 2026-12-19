@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="704" height="452" viewBox="0 0 704 452" shape-rendering="crispEdges">
+  <title>Sunset gap — a quiet middle silhouette behind the terrace arch</title>
+  <!-- Different elevations, lower contrast and smaller spans than the near ruin. -->
+  <path fill="#25203e" d="M577 273h10l10-6 9 1 9-5 11 1 8-5 12-1 4-5 10 1 7-5 22 4 15-3v94H574z"/>
+  <path fill="#31344d" d="M613 266l13-1 8-5 12 1 5-6 8 1 8-5 16 3-17 1-9 7-17 2-9 5-14 1-8 6-7-3z"/>
+  <path fill="#191c35" d="M634 262v-15h2v-9h6v-3h9v4h6v7h-3v10h-5v-11h-6v14zm38-7v-12h4v-4h6v4h6v9h-3l-4-7h-4v10z" />
+  <path fill="#3b3850" d="M569 287l13-8 10 2 6-4 9 1 8-4 13 0-8 6-12 1-6 6-10-1-6 5-13 2z"/>
+  <path fill="#5c4260" opacity=".8" d="M616 273h13v-2h9v2l-3 2h-12l-6 2h-6v-2zM649 261l12-2 4-3 8 1-5 3-11 2z"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180" shape-rendering="crispEdges">
+ <title>Sunset cameo — a separate illuminated viaduct above a mountain river</title>
+ <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#463f75"/><stop offset=".55" stop-color="#ae5a87"/><stop offset="1" stop-color="#eea275"/></linearGradient></defs>
+ <path fill="url(#dusk)" d="M0 0h320v180H0z"/>
+ <path fill="#6b4e83" d="M0 13h25l3-4h34l16 6 18-2 9 8 26 3 23 10-26 2-37-2-34 2-25-4-32 2zM222 45l16-9h15l13-5 12 3 19-5 23 3v17l-23 6-25-4-19 6-29-2z"/>
+ <path fill="#cf6c89" d="M1 66l25-9 11 1 11-10 20 3 12-6 22 3 11 7 17 2 8 6 31 3-19 6-28-3-19 6-32-2-28 3-43-5zM178 98l27-9 13-1 10-8 23 6 16-9 20 6 33-7v25l-19-1-20 9-16-5-27 8-23-4-37 3z"/>
+ <path fill="#f4a083" d="M24 56h12l13-8 19 2 12-5 15 2-7 4-10-1-13 6-19-1-9 6-13 0zM172 81l17-6 18 1 14-7 11 1 15-5 13 3 9-5 18-2 12 3-18 1-11 5-12 1-11-3-14 6-13-1-13 7zM117 111l10-4 11-8 16 1 14-6 12 4-12 4-13 0-16 7-13 1z"/>
+ <path fill="#ffd992" d="M222 99v-5h4v-5h5v-4h7v-3h12v3h7v4h5v5h4v5zM183 103h13v-2h23v1h-17v2h-19z"/>
+ <path fill="#6e5780" d="M0 112l30-12 18 5 13-8 23 3 24-5 15 8 26-4 34 9 13-3 29 7 25-5 31 4 39-7v76H0z"/>
+ <path fill="#4b4975" d="M0 131l36-11 16 3 21-7 30 6 28-8 22 3 19 11 35-9 25 5 19-8 35 7 34-10v67H0z"/>
+ <path fill="#323b5a" d="M0 151l37-8 25 10 42-21 25 4 26 13 28-1 32-6 32 8 38-11 35 5v36H0z"/>
+ <path fill="#647489" d="M126 150l32-2 27 2 27-5 26 3 33-5 15 2-37 10-33-2-32 7h-44l-20 6-20-3z"/>
+ <path fill="#db8991" d="M168 153l19-2 9 2-9 2h-15zm37 3 16-3h12l-6 2-17 2zM156 165l15-1 8 2-18 2z"/>
+ <!-- A tilted mid-distance viaduct, not the foreground arch of the full stage. -->
+ <path fill="#232e47" d="M26 141v-34h5v-8h5v-8h9v-8h12v-5h11v-5h34v4h20v7h11v8h10v11h8v35h-18v-28h-5v-9h-6v-7h-12v-5H78v4H66v6h-9v9h-4v25zM143 104l24-18 33-8 30 6 17 8 12 11 11 34-21 0-9-22-11-12-18-10-19-1-29 11-10 9z"/>
+ <path fill="#65617c" d="M28 113l4-13 6-6 8-4 6-8 12-5 15-4 7 2-16 7-12 5-7 4-7 9-8 4-8 14zm73-39 17 3 11 5 8 7 2 7-13-9-13-6-13-1zm47 32 17-15 27-10 10-1 23 5 6 5-25-6-11 1-28 10-11 11z"/>
+ <path fill="#c48279" d="M59 89h7v-4h12v-4h20v3H79v3H69v4H58zm40-8h15l12 7v3h-3l-10-7h-14zm84 13 13-4h12l11 4 7 5-16-7h-14l-8 3z"/>
+ <path fill="#203444" d="M0 157l12-9h15l10-8 11 4h12l7 6 17 3 7 8 16 4-5 15H0zM320 154l-13-2-7-9-12-3-11-5-10 5-12 3-4 8-18 6-12 10 7 13h92z"/>
+ <path fill="#53745b" d="M5 154l19-5 12-8 8 4-10 3-9 5-16 3zM55 146l11 5 12 1 5 5-15-4-11 2-4-5zM256 149l12-8 9-4 10 4-12 0-7 3-8 6zM284 144l10 1 6 6 10 3-8 2-12-5z"/>
+ <path fill="#9e7d69" d="M44 152h3v6h-3zM226 153h3v6h-3z"/>
+ <path fill="#ffd19a" d="M44 149h3v4h-3zM226 150h3v4h-3z"/>
+</svg>
