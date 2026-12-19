@@ -76,7 +76,7 @@ export class SettingsMenu {
     if(!isAtmosphereMode(mood)||!active) return
     this.#panel.dataset.settingsTheme=mood
     const phase=mood==='daylight'?'day':mood
-    const artwork=`./art/atmosphere/${phase}.png`
+    const artwork=`./art/settings-stage/${phase}.webp`
     if(this.#scene.getAttribute('src')!==artwork) this.#scene.setAttribute('src',artwork)
   }
 

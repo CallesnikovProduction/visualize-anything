@@ -12,26 +12,34 @@ async function verifyTheme(page,dialog,mood){
   await expect(chosen).toHaveAttribute('aria-pressed','true')
   await expect(page.locator('#atmosphere')).toHaveValue(mood)
   await expect.poll(async()=>(await state(page)).atmosphere).toBe(mood)
-  const original=await chosen.locator('img').getAttribute('src')
-  const thumbnail=await chosen.locator('.settings-look-frame').evaluate(frame=>{
-    const image=frame.querySelector('img').getBoundingClientRect()
-    const box=frame.getBoundingClientRect()
-    return getComputedStyle(frame).overflow==='hidden'&&image.width>2*box.width&&Math.abs(image.right-box.right)<1
-  })
-  expect(thumbnail).toBe(true)
-  const scene=dialog.locator('.settings-scene')
-  await expect(scene).toHaveAttribute('src',original)
-  await expect(scene).toHaveAttribute('aria-hidden','true')
+  const phase=mood==='daylight'?'day':mood
+  const art='./art/settings-stage/'+phase
+  const thumbnail=chosen.locator('.settings-look-frame img')
+  await expect(thumbnail).toHaveAttribute('src',art+'-card.webp')
+  await expect.poll(()=>thumbnail.evaluate(img=>img.complete&&img.naturalWidth>0&&img.naturalWidth/img.naturalHeight===16/9)).toBe(true)
+  const stage=dialog.locator('.settings-stage')
+  const scene=stage.locator('.settings-scene')
+  await expect(scene).toHaveAttribute('src',art+'.webp')
+  await expect(stage).toHaveAttribute('aria-hidden','true')
   await expect.poll(()=>scene.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true)
-  const surface=await scene.evaluate(img=>{
-    const css=getComputedStyle(img)
-    const box=img.getBoundingClientRect()
-    const modal=img.closest('.settings-card').getBoundingClientRect()
-    return { sharp:css.imageRendering==='pixelated'&&css.filter==='none',
-      inert:css.pointerEvents==='none', framed:box.left>=modal.left&&box.right<=modal.right&&box.bottom<=modal.bottom,
-      substantial:box.width>0&&box.height>100 }
+  const surface=await stage.evaluate(node=>{
+    const image=node.querySelector('img')
+    const controls=node.nextElementSibling
+    const artBox=node.getBoundingClientRect()
+    const controlBox=controls.getBoundingClientRect()
+    const css=getComputedStyle(image)
+    const stageCss=getComputedStyle(node)
+    const controlCss=getComputedStyle(controls)
+    return {
+      sharp:css.imageRendering==='pixelated'&&css.filter==='none',
+      inert:stageCss.pointerEvents==='none',
+      faded:stageCss.maskImage.includes('gradient'),
+      independent:controls.classList.contains('settings-card')&&!controls.contains(image),
+      spaced:artBox.width>controlBox.width&&artBox.height>100,
+      unboxed:controlCss.backgroundColor==='rgba(0, 0, 0, 0)'&&controlCss.borderTopWidth==='0px'&&controlCss.boxShadow==='none',
+    }
   })
-  expect(surface).toEqual({sharp:true,inert:true,framed:true,substantial:true})
+  expect(surface).toEqual({sharp:true,inert:true,faded:true,independent:true,spaced:true,unboxed:true})
 }
 
 test('compact settings open over the world, theme previews are live and sections show only real actions',async({page},info)=>{
@@ -53,7 +61,18 @@ test('compact settings open over the world, theme previews are live and sections
   const ink=await dialog.locator('[data-settings-mood]').evaluateAll(items=>items.map(node=>getComputedStyle(node).color))
   expect(new Set(ink).size).toBe(4)
   expect(await dialog.evaluate(node=>getComputedStyle(node).backdropFilter)).toContain('blur')
-  expect(await dialog.locator('.settings-card').evaluate(node=>node.getBoundingClientRect().width)).toBeLessThan(1010)
+  const composition=await dialog.evaluate(panel=>{
+    const nav=panel.querySelector('.settings-menu').getBoundingClientRect()
+    const content=panel.querySelector('.settings-content-frame').getBoundingClientRect()
+    const heading=panel.querySelector('.settings-heading').getBoundingClientRect()
+    const layout=panel.querySelector('.settings-card').getBoundingClientRect()
+    return {width:layout.width,navPortion:nav.width/layout.width,gutter:content.left-nav.right,air:Math.min(content.top,nav.top)-heading.bottom}
+  })
+  expect(composition.width).toBeLessThan(1010)
+  expect(composition.navPortion).toBeGreaterThan(.21)
+  expect(composition.navPortion).toBeLessThan(.27)
+  expect(composition.gutter).toBeGreaterThanOrEqual(12)
+  expect(composition.air).toBeGreaterThanOrEqual(15)
   expect(await dialog.locator('.settings-aura').evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('settings-aura')
   await shot(page,info,'settings-desktop.png')
 
@@ -102,6 +121,8 @@ test('compact settings open over the world, theme previews are live and sections
   await card(page,'night').scrollIntoViewIfNeeded()
   await card(page,'night').click()
   await verifyTheme(page,dialog,'night')
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('visualize-anything.preferences.1')))
+  expect(stored.atmosphere).toBe('night')
   await page.locator('#quality').scrollIntoViewIfNeeded()
   await page.locator('#quality').selectOption('balanced')
   await expect.poll(async()=>(await state(page)).quality).toBe('balanced')
@@ -113,6 +134,7 @@ test('compact settings open over the world, theme previews are live and sections
   await expect.poll(()=>focus(page)).toBe('entry-settings')
   await page.locator('#entry-settings').click()
   await expect(dialog).toBeVisible()
+  await verifyTheme(page,dialog,'night')
   await page.locator('#resume').click()
   await expect(dialog).toBeHidden()
   await expect.poll(()=>focus(page)).toBe('entry-settings')
