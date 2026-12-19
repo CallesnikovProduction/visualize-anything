@@ -79,7 +79,6 @@ function frame(f:Fabrication,o:LandmarkSpec) {
     boulders(f,[xx,yy+.014,z],.115,346+j);
     if(j%2===0)vine(f,[xx,yy-.32,z+.38],.55+j*.085,353+j);
   }
-  for(let j=0;j<4;j++)arcaneRay(f,[x+(j-1.5)*.28,y+1.58,z-.14-j*.18],0x3eebe5,3.55,.7,j*.70,j*.58);
   // Over-light only the central arc, with a real deeper secondary frame.
   arch(f,[x,y+h+.16,z-.51],2.25,1.89,.21,0,197,15,false);
   for(let q of [-1,1]){crystals(f,[x+q*2.18,y+.065,z+.49],421+q,.48,true);mushrooms(f,[x+q*2.39,y+.035,z+.71],174+q,false,1.11)}
@@ -117,7 +116,7 @@ function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere) {
     banner(f,[side*4.43,4.21,-19.62],0x513671);
     banner(f,[side*5.73,4.7,-10.16],0x41355f);
     perch(f,[side*3.65,.48,-10.76],.99);
-    atm.localLight(sanctuaryToWorld([side*3.65,1.41,-10.71]),0xffb74d,8.6,13.9,5.0);
+    atm.localLight(sanctuaryToWorld([side*3.65,1.41,-10.71]),0xffb74d,8.6,13.9,5.0,'lantern');
     crystals(f,[side*3.44,.48,-17.48],681+side,.73);
     mushrooms(f,[side*3.3,.48,-13.33],777+side,true,1.45);
     for(let j=0;j<4;j++)lawn(f,[side*(5.60+j*.41),.48,-12.83-j*1.83],.48,37,712+j+side*35,1.11);
@@ -149,7 +148,7 @@ function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere) {
     const [x,y,z]=templeLocal(shrine.position);
     for(let i=0;i<4;i++)f.block([x,y+.11+i*.22,z],[1.26-.17*i,.22,.88-.10*i],cool[i+2]);
     crystals(f,[x,y+.89,z],380,1.25);
-    atm.localLight(sanctuaryToWorld([x,y+2.04,z+.34]),0xba6cff,12.8,19.5,6.3);
+    atm.localLight(sanctuaryToWorld([x,y+2.04,z+.34]),0xba6cff,12.8,17.3,5.4);
     for(let s of [-1,1]){lantern(f,[x+s*2.15,y+.032,z+.55],.89);lawn(f,[x+s*1.73,y,z],.38,43,719+s)}
   }
   shallowGlints(f,[0,.48,-13.8],859);
@@ -157,7 +156,7 @@ function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere) {
   if(!table)return;
   const [x,y,z]=templeLocal(table.position);
   cityPlinth(f,[x,y-(table.size?.[1]??1.06),z]);
-  atm.localLight(sanctuaryToWorld([x,y+.21,z+.18]),0xb584ff,6.9,13.1,6.7);
+  atm.localLight(sanctuaryToWorld([x,y+.21,z+.18]),0xb584ff,6.9,10.7,4.9);
   return new DemoCity(f.root,[x,y,z]);
 }
 
@@ -218,7 +217,7 @@ class ArcaneEnvironment implements Environment {
       if(o.kind==='portal'){portal=o.position;this.wisps.push(frame(f,o));}
     }
     this.northRuin=buildCinematicRuin(f,portal);
-    this.atmosphere.localLight([portal[0],portal[1]+2.57,portal[2]+.67],0x39e3df,16,32.0,10.2);
+    this.atmosphere.localLight([portal[0],portal[1]+2.57,portal[2]+.67],0x39e3df,14,26.0,9.3);
     const pool=layout.landmarks.find(o=>o.kind==='water');
     if(pool){
       const [w,_y,d]=pool.size??[10,.15,13];

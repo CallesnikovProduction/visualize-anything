@@ -113,12 +113,15 @@ export class Atmosphere {
     this.layers.name='Drifting air motes';this.layers.frustumCulled=false;
     this.group.add(this.layers);
   }
-  localLight(p:P,color:number,day:number,evening:number,range:number,fixture:'open'|'close-stone'='open') {
-    // A lantern with masonry close behind remains luminous, but its spill has
-    // less range and energy; the foreground does not need a global exposure fix.
+  localLight(p:P,color:number,day:number,evening:number,range:number,fixture:'open'|'lantern'|'close-stone'='open') {
+    // Treat flame housings as art-directed broad emitters. A softer near falloff
+    // and lower flux retain the stone immediately underneath, with no global
+    // exposure change, added lights, or new shadows. Arcane sources stay separate.
     const enclosed=fixture==='close-stone';
-    if(enclosed){day*=.48;evening*=.50;range*=.77}
-    const light=new T.PointLight(color,day,range,2);light.position.set(...p);
+    const flame=fixture!=='open';
+    if(enclosed){day*=.41;evening*=.32;range*=.79}
+    else if(flame){day*=.80;evening*=.78}
+    const light=new T.PointLight(color,day,range,flame?1.64:2);light.position.set(...p);
     const c=light.color, warmth = T.MathUtils.smoothstep(c.r-c.b,.12,.56);
     const phase= p[0]*.613+p[2]*.391;
     this.lamps.push({light,day,twilight:evening,phase,warmth});this.group.add(light);
