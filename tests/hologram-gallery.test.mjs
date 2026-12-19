@@ -50,3 +50,13 @@ test('each agent is genuinely projected from distinct finite geometry and remain
   }
   assert.equal(meshKeys.size,demoAgents.length)
 })
+
+test('all projected constructions stay inside the station when spinning at the zoom limits',()=>{
+  for(const {id} of demoAgents) for(const zoom of [.72,1.45]) for(let yaw=0;yaw<360;yaw+=10){
+    const geometry=projectHologram(id,yaw,zoom)
+    const points=[...geometry.faces.map(f=>f.points),...geometry.accents,...geometry.paths]
+      .flatMap(item=>item.split(' ').map(value=>value.split(',').map(Number)))
+    assert.ok(points.every(([x,y])=>x>=6&&x<=354&&y>=10&&y<=255),`${id} at ${yaw}°, zoom=${zoom}`)
+    assert.deepEqual(geometry.emitter,projectHologram(id,yaw,1).emitter)
+  }
+})

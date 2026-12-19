@@ -124,14 +124,17 @@ const transform=([x,y,z]:Vec,{center:c,size:s}:Part):Vec=>[c[0]+x*s[0],c[1]+y*s[
 export function projectHologram(id: AgentId, yaw: number, zoom: number) {
   const angle = yaw * Math.PI / 180
   const cos = Math.cos(angle), sin = Math.sin(angle)
-  const project = ([x,y,z]:Vec):Projected => {
+  // Magnify the suspended artifact, not its stationary emitter. Shift the optical
+  // center slightly at close range to give the tall antenna enough headroom.
+  const projection = (magnification:number, centerY:number) => ([x,y,z]:Vec):Projected => {
     const horizontal=x*cos+z*sin, radial=-x*sin+z*cos
     const vertical=.94*y-.342*radial, depth=.342*y+.94*radial
-    const scale=68*zoom/(1-.13*depth)
-    return { point:`${digits(180+horizontal*scale)},${digits(124-vertical*scale)}`, depth }
+    const scale=68*magnification/(1-.13*depth)
+    return { point:`${digits(180+horizontal*scale)},${digits(centerY-vertical*scale)}`, depth }
   }
-  const surfaces = (parts:readonly Part[]) => parts.flatMap(item=>{
-    const screen = item.mesh.vertices.map(v=>project(transform(v,item)))
+  const project = projection(1+(zoom-1)*.86,124+Math.max(0,zoom-1)*61)
+  const surfaces = (parts:readonly Part[], lens:(v:Vec)=>Projected) => parts.flatMap(item=>{
+    const screen = item.mesh.vertices.map(v=>lens(transform(v,item)))
     return item.mesh.faces.map(face => {
       const projected = face.map(index => screen[index])
       return { points: projected.map(v => v.point).join(' '), depth: projected.reduce((sum,v) => sum+v.depth,0)/face.length, tone:item.tone }
@@ -139,5 +142,5 @@ export function projectHologram(id: AgentId, yaw: number, zoom: number) {
   }).sort((a,b) => a.depth-b.depth)
   const accents = meshes[id].flatMap(item=>(item.mesh.accents??[]).map(line=>line.map(v=>transform(v,item))))
   const projectLine=(line:readonly Vec[])=>line.map(project).map(p=>p.point).join(' ')
-  return {faces:surfaces(meshes[id]), emitter:surfaces(projector), accents:accents.map(projectLine), paths:calibration[id].map(projectLine)}
+  return {faces:surfaces(meshes[id],project), emitter:surfaces(projector,projection(1,124)), accents:accents.map(projectLine), paths:calibration[id].map(projectLine)}
 }
