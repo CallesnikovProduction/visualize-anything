@@ -12,7 +12,7 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 DEST = HERE.parents[1] / "public/art/settings-stage"
@@ -44,6 +44,12 @@ def read_profile(mode):
     return p
 
 
+def smooth_falloff(distance):
+    """Finite smooth attenuation; no light or slope at the end of the field."""
+    t = CLAMP(1.0 - distance)
+    return t * t * (3.0 - 2.0 * t)
+
+
 def grid(points):
     return [(round(x), round(y)) for x,y in points]
 
@@ -73,6 +79,7 @@ class Atelier:
         self.d = ImageDraw.Draw(self.image)
         self.r = random.Random(62917)
         self.lights = ((117, 366, 171, 1.0), (29, 232, 67, .35))
+        self.terrace = False
 
     def polygon(self, pts, c):
         self.d.polygon(grid(pts), fill=c)
@@ -90,10 +97,19 @@ class Atelier:
                 # It falls off to nothing across the quiet content column.
                 beam = max(0, 1-abs(x-(626-(y-138)*.21))/141)**1.7
                 c = mix(c, q["clouds"][-1], beam*sky*q["skyLight"]*.44)
-        for lx,ly,reach,power in self.lights:
-            distance = math.hypot((x-lx)*.84, (y-ly)*1.06)
-            weight = max(0, 1-distance/reach)**2 * power * warm * q["lampLight"]
-            c = mix(c, q["amber"][1], weight)
+        if self.terrace and warm:
+            # One field in plate coordinates for treads, risers and the mortar
+            # underneath. Materials respond differently to the same exposure.
+            direct = smooth_falloff(math.hypot((x-119)/148, (y-365)/93))
+            upper = smooth_falloff(math.hypot((x-30)/68, (y-226)/49))
+            floor_gain = .82 if pigment == "puddle" else 1.0
+            exposure = (direct*.68 + upper*.245) * warm * q["lampLight"] * floor_gain
+            return mix(c, q["amber"][1], exposure)
+        if not self.terrace:
+            for lx,ly,reach,power in self.lights:
+                distance = math.hypot((x-lx)*.84, (y-ly)*1.06)
+                weight = max(0, 1-distance/reach)**2 * power * warm * q["lampLight"]
+                c = mix(c, q["amber"][1], weight)
         return c
 
     def face(self, pts, level, *, seed=0, sky=0., warm=.0, pigment="stone", detail=1., edge=.0):
@@ -115,7 +131,14 @@ class Atelier:
         md.polygon(grid([(x-x0,y-y0) for x,y in warped]),fill=255)
         layer=Image.new("RGB", mask.size, c)
         d=ImageDraw.Draw(layer)
-        if sky >= .13 or warm >= .30:
+        if self.terrace and (sky>=.13 or warm):
+            # Sample one lattice in image space, not one lattice per face. The
+            # receiving polygon clips the sampled light, including chipped seams.
+            for y in range(y0-y0%2,y1+1,2):
+                for x in range(x0-x0%2,x1+1,2):
+                    native=self.hue(x,y,level,sky,warm,pigment)
+                    d.rectangle((x-x0,y-y0,x-x0+1,y-y0+1),fill=native)
+        elif not self.terrace and (sky >= .13 or warm >= .30):
             # Bound the light gradients to each authored stone face and to a 3px
             # raster lattice; unlike an overlay this cannot brighten the gaps.
             stride=3 if self.w>640 else 2
@@ -151,6 +174,15 @@ class Atelier:
                        edge*r.uniform(.42,.94))
                 d.line(grid([(x,y+1),(xx,yy+1)]),fill=cc,width=r.choice((1,1,1,2)))
         self.image.paste(layer,(x0,y0),mask)
+
+    def occlusion(self, points, *, softness, opacity, tint=None):
+        """Feather only a defined cast/contact shadow; never the full raster."""
+        mask=Image.new("L", self.image.size)
+        ImageDraw.Draw(mask).polygon(grid(points),fill=round(255*opacity))
+        if softness:
+            mask=mask.filter(ImageFilter.GaussianBlur(softness))
+        c=tint if tint is not None else self.p["stone"][0]
+        self.image.paste(c, (0,0,self.w,self.h), mask)
 
     def sky_field(self, small=False):
         q=self.p
@@ -275,6 +307,14 @@ class Atelier:
         # foreground or coplanar decorative gaps.
         self.polygon([(0,230),(154,223),(312,211),(463,208),(571,220),(704,222),(704,H),(0,H)],
                      self.hue(432,268,.06, .11))
+        # Dark raised lips in the existing far landing, half lost in the air.
+        # They break the hard meeting line with the sky without moving the sill.
+        for i, lip in enumerate((
+            [(612,199),(626,197),(633,195),(641,195),(647,191),(657,192),(664,196),(673,198),(676,203),(610,203)],
+            [(678,201),(684,198),(694,195),(705,193),(709,204),(681,205)],
+        )):
+            c=mix(self.hue(650,202,.29,.26), self.p["haze"], .16 if i==0 else .19)
+            self.polygon(lip,c)
         self.face([(461,217),(574,199),(704,201),(704,258),(558,250),(494,237)],.30,
                   seed=4421,sky=.29,detail=1.0,edge=.76)
         self.face([(490,236),(607,221),(704,227),(704,274),(556,262)],.201,
@@ -282,17 +322,29 @@ class Atelier:
         # A succession of quiet floor planes; the masonry and recess are not tied to UI edges.
         self.polygon([(0,0),(571,0),(532,116),(524,199),(505,262),(704,352),
                       (704,H),(0,H)], self.hue(190,175,.08))
+        # Coloured lichen mortar carries some light across the floor joints.
+        self.face([(0,230),(325,230),(509,251),(704,353),(704,H),(0,H)],
+                  .121,seed=87822,warm=.33,sky=.07,detail=.18)
         backdrop=[(-20,0),(289,0),(319,35),(301,76),(310,114),(289,153),(305,205),(356,248),(343,294),(0,363)]
         self.face(backdrop,.135,seed=11227,sky=.079,detail=1.38)
         self.face([(198,0),(322,0),(391,122),(384,221),(414,295),(280,319),(288,197),(249,147)],
                   .114,seed=35,sky=.076,detail=1.09)
         self.face([(316,0),(428,0),(411,62),(433,112),(410,179),(435,266),(415,315),(384,256),
                    (377,154),(357,113)],.165,seed=212,sky=.13,detail=.8)
-        # Controlled ambient occlusion shapes, deliberately broad and disconnected.
-        self.face([(-10,0),(173,0),(134,59),(110,101),(83,167),(29,198),(-12,177)],
-                  .07,seed=1859, detail=.44)
-        self.face([(96,0),(292,0),(326,73),(300,102),(244,59),(126,65)],
-                  .11,seed=181,sky=.09,detail=.38)
+        # Broad penumbra along canopy, separate from the sharp masonry silhouettes.
+        self.occlusion([(-20,-20),(194,-16),(154,39),(130,74),(107,130),(69,172),
+                        (15,185),(-19,193)],softness=10,opacity=.39)
+        self.occlusion([(102,-22),(305,-20),(340,39),(317,79),(289,104),
+                        (243,65),(120,60)],softness=13,opacity=.18)
+        # The existing recess meets a thin, dim edge of masonry beside the near
+        # arch. Only the bevel reads, never a new bright strip in the title slot.
+        for i, bevel in enumerate((
+            [(425,61),(438,58),(447,62),(454,70),(448,76),(432,74)],
+            [(434,76),(447,77),(454,74),(460,81),(453,93),(442,93)],
+            [(443,95),(456,94),(459,88),(467,90),(460,105),(449,111)],
+            [(445,114),(458,109),(467,103),(471,108),(460,128),(449,131)],
+        )):
+            self.face(bevel,.143+i*.022,seed=42381+i,sky=.14,detail=.52,edge=.44)
         # Long, interrupted brow ribs belong to the overhang, not to a
         # centered framing rectangle. Inset joints and reflected light give mass.
         self.face([(314,-20),(528,-20),(549,12),(518,36),(468,39),(432,26),(391,30),(363,12)],
@@ -371,6 +423,13 @@ class Atelier:
                     self.face([(p0[0]+3,p0[1]-3),(p1[0]-8,p1[1]-4),
                         (p2[0]-3,p2[1]+9),(p3[0]+14,p3[1]+5)],.12,
                         seed=2782+i*18+j,sky=.19,warm=.75,pigment="puddle",detail=.43)
+            if i in (4,5,6):
+                # Small contact beneath the lip. The amber treads stay untouched.
+                low=d[1]+thickness-2
+                high=c[1]+thickness-2
+                self.occlusion([(d[0],low),(c[0]+4,high),
+                                (c[0]+3,high+2),(d[0]+2,low+3)],
+                               softness=.85,opacity=.19)
             # Incidental pieces and plants pushed up against the side, never uniformly across steps.
             if i>1:
                 for k in range(2+i%3):
@@ -431,9 +490,10 @@ class Atelier:
             return [(x+a*size,y+b*size) for a,b in items]
         def poly(items,c):
             self.polygon(pts(items),c)
-        # Local illumination in separate horizontal and vertical stone faces,
-        # with non-uniform size and definite occlusion at the lamp's plinth.
-        for i in range(42 if not secondary else 17):
+        # The far mini-vista is unchanged; the terrace uses shared material
+        # lighting, not disconnected additive stamps over the existing surfaces.
+        stamps=(42 if not secondary else 17) if not self.terrace else 0
+        for i in range(stamps):
             xx=r.uniform(-2.1,4.4); yy=r.uniform(-.20,.83)
             if xx>2 and yy<.04:
                 continue
@@ -442,8 +502,19 @@ class Atelier:
             w=r.uniform(.12,.77);hh=(r.random()*.17+.04)
             poly([(xx,yy),(xx+w*.7,yy-.02),(xx+w,yy+hh),(xx+.14,yy+hh)],
                  mix(exist,q[1],max(.05,.38-abs(xx)*.091-abs(yy)*.14)*(.68 if secondary else 1)))
+        if self.terrace:
+            self.occlusion(pts([(-.97,.34),(.89,.38),(1.39,.51),(1.07,.63),
+                                (.14,.66),(-.68,.54),(-1.19,.43)]),
+                           softness=max(1,size*.092),opacity=.48)
         self.face(pts([(-.86,.21),(.71,.21),(.94,.02),(-.48,-.14)]),.35,seed=378,sky=.12,warm=.67,edge=.85)
         self.face(pts([(-.86,.22),(.71,.22),(.71,.46),(-.88,.44)]),.22,seed=903,sky=.08,warm=.68)
+        if self.terrace:
+            # Leave a little occlusion below the iron edge as well as a wider
+            # softer shadow below the plinth. This gives the fixture weight.
+            self.occlusion(pts([(-.54,.02),(.15,.06),(.56,.07),(.71,.11),
+                                (.62,.16),(.12,.17),(-.49,.12),(-.59,.07)]),
+                           softness=.48,opacity=.60 if not secondary else .40,
+                           tint=mix(self.p["stone"][0], self.p["stone"][1], .23))
         metal=self.hue(x,y,.11)
         copper=mix(metal,q[0],.55)
         poly([(-.69,0),(.52,.07),(.68,-.14),(.60,-1.18),(.34,-1.30),(-.49,-1.38),(-.69,-1.19)],metal)
@@ -460,6 +531,7 @@ class Atelier:
                   mix(metal,q[0],.25),max(1,round(size*.13)))
 
     def stage(self):
+        self.terrace = True
         self.sky_field()
         self.floating(571,110,1.44,18)
         self.floating(676,127,.89,82)
