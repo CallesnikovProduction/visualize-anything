@@ -1,3 +1,6 @@
+/* The focused gallery owns controls; the world HUD must not cover them. */
+#app[data-panel="agents"] #hud { visibility:hidden; }
+
 .agent-launch {
   display:flex;
   align-items:center;
