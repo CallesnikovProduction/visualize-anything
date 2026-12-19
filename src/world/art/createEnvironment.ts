@@ -1,6 +1,8 @@
 import * as T from 'three';
 import type {AtmosphereMode,Environment,LandmarkSpec,WorldLayout} from '../../core/contracts';
-import {DemoCity} from '../../visualization/city/demoCity';
+import type {CityPlan} from '../../visualization/neon-city/CityStudioModel.ts';
+import {CityAltarProjection} from './CityAltarProjection';
+import type {CityProjectionPort} from './CityAltarProjection';
 import {Fabrication,cool,moss,random,TAU,disposeGraph} from './fabrication';
 import type {P} from './fabrication';
 import {arch,pillar,glyph,perch,cityPlinth,lantern} from './masonry';
@@ -88,7 +90,7 @@ function frame(f:Fabrication,o:LandmarkSpec) {
 function templeLocal([x,y,z]:P):P {
   return [sanctuaryFrame.offsetZ-z,y,x-sanctuaryFrame.offsetX];
 }
-function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere) {
+function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere,plan:CityPlan|null,revision:number) {
   for(const p of layout.obstacles.filter(o=>o.id.startsWith('aisle-column-'))){
     const [x,_y,z]=templeLocal(p.center);
     pillar(f,x,.48,z,1.06,3.72,499+Math.floor(x*3+z*5));
@@ -157,7 +159,7 @@ function makeSanctuary(f:Fabrication,layout:WorldLayout,atm:Atmosphere) {
   const [x,y,z]=templeLocal(table.position);
   cityPlinth(f,[x,y-(table.size?.[1]??1.06),z]);
   atm.localLight(sanctuaryToWorld([x,y+.21,z+.18]),0xb584ff,6.9,10.7,4.9);
-  return new DemoCity(f.root,[x,y,z]);
+  return new CityAltarProjection(f.root,[x,y,z],plan,revision);
 }
 
 function ruinBank(f:Fabrication,s:number) {
@@ -179,18 +181,18 @@ function ruinBank(f:Fabrication,s:number) {
   }
 }
 
-class ArcaneEnvironment implements Environment {
+class ArcaneEnvironment implements Environment,CityProjectionPort {
   private readonly root = new T.Group();
   private readonly art = new Fabrication(this.root);
   private readonly atmosphere:Atmosphere;
   private readonly northRuin:ReturnType<typeof buildCinematicRuin>;
   private readonly water:Waterworks;
-  private readonly city?:DemoCity;
+  private readonly city?:CityAltarProjection;
   private readonly lily?:LilyBeds;
   private readonly wisps:T.Group[]=[];
   private readonly vines:T.Group[]=[];
   private disposed=false;
-  constructor(private readonly scene:T.Scene, layout:WorldLayout) {
+  constructor(private readonly scene:T.Scene, layout:WorldLayout, publishedCity:CityPlan|null, cityRevision:number) {
     this.root.name='Arcane islands / three-dimensional environment';
     this.scene.add(this.root);
     const f=this.art;
@@ -235,7 +237,7 @@ class ArcaneEnvironment implements Environment {
     sanctuary.position.set(sanctuaryFrame.offsetX,0,sanctuaryFrame.offsetZ);sanctuary.rotation.y=sanctuaryFrame.yaw;
     this.root.add(sanctuary);
     const temple=new Fabrication(sanctuary);
-    this.city=makeSanctuary(temple,layout,this.atmosphere);
+    this.city=makeSanctuary(temple,layout,this.atmosphere,publishedCity,cityRevision);
     temple.flush();
     for(let s of [-1,1])for(let j=0;j<3;j++){
       const wrap=new T.Group();
@@ -274,14 +276,16 @@ class ArcaneEnvironment implements Environment {
       n.position.y=3.78+.065*Math.sin(time*.6+i);n.children[3].rotation.y=time*.48;
     }
   }
+  setCityPublication(plan:CityPlan|null,revision:number){this.city?.setPublication(plan,revision)}
+  cityProjectionDiagnostics(){return this.city?.diagnostics()}
   setAtmosphere(mode:AtmosphereMode){this.atmosphere.setMode(mode)}
   dispose(){
     if(this.disposed)return;
     this.disposed=true;
-    this.atmosphere.dispose();this.water.dispose();disposeGraph(this.root);this.root.removeFromParent();
+    this.city?.dispose();this.atmosphere.dispose();this.water.dispose();disposeGraph(this.root);this.root.removeFromParent();
   }
 }
-export function createEnvironment(scene:T.Scene,layout:WorldLayout):Environment {
-  return new ArcaneEnvironment(scene,layout);
+export function createEnvironment(scene:T.Scene,layout:WorldLayout,publishedCity:CityPlan|null=null,cityRevision=0):Environment&CityProjectionPort {
+  return new ArcaneEnvironment(scene,layout,publishedCity,cityRevision);
 }
 

@@ -1,5 +1,5 @@
 import { atmosphereModes } from '../core/contracts'
-import type { AtmosphereMode, Environment, PlayerInput, PlayerSnapshot, Viewpoint, WorldLayout } from '../core/contracts'
+import type { AtmosphereMode, PlayerInput, PlayerSnapshot, Viewpoint, WorldLayout } from '../core/contracts'
 import type { ToneMapper } from '../engine/rendering/gradeProfiles'
 import { DesktopInput } from '../engine/input/DesktopInput'
 import { ViewportRenderer } from '../engine/rendering/ViewportRenderer'
@@ -21,6 +21,10 @@ import { ExplorerPreferenceStore } from './ExplorerPreferences'
 import { cityInformationAnchor, SpatialInteraction } from '../interaction/SpatialInteraction'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
 import { DEMO_BUILDINGS, DEMO_LINKS } from '../visualization/city/cityModel'
+import { CityStudioModel, footprint } from '../visualization/neon-city/CityStudioModel.ts'
+import { CityLocalStore } from '../visualization/neon-city/CityLocalStore.ts'
+import { neonAsset, neonCatalog } from '../visualization/neon-city/cityCatalog.ts'
+import { starterCity } from '../visualization/neon-city/cityStarter.ts'
 
 const noInput: PlayerInput = { forward: false, backward: false, left: false, right: false, jump: false, crouch: false }
 
@@ -29,7 +33,9 @@ export class ExplorerApplication {
   readonly #abort = new AbortController()
   readonly #hud = new ExplorerHud()
   readonly #renderer: ViewportRenderer
-  readonly #world: Environment
+  readonly #world: ReturnType<typeof createEnvironment>
+  readonly #cityStudio = new CityStudioModel(neonCatalog,new CityLocalStore(() => window.localStorage),starterCity())
+  readonly #stopCitySubscription: () => void
   readonly #player: PlayerController
   readonly #input: DesktopInput
   readonly #recovery = new Recovery()
@@ -59,7 +65,8 @@ export class ExplorerApplication {
 
   constructor(readonly layout: WorldLayout) {
     this.#renderer = new ViewportRenderer(this.#hud.viewport)
-    this.#world = createEnvironment(this.#renderer.scene, layout)
+    const initialCity = this.#cityStudio.snapshot()
+    this.#world = createEnvironment(this.#renderer.scene,layout,initialCity.published,initialCity.revision)
     this.#player = new PlayerController(layout)
     this.#regionAt = worldRegionLookup(layout)
     const table = layout.landmarks.find(m => m.id === 'city-table' || m.kind === 'city-table')
@@ -82,7 +89,21 @@ export class ExplorerApplication {
     this.#mapSettings = new MinimapSettingsView(this.#hud.minimapPreferences,
       patch=>this.mapChanged(this.#mapNavigation.setPreferences(patch)),()=>this.openMap('settings'))
     this.#mapSettings.sync(this.#preferences.minimap)
-    this.#hud.cityModel(DEMO_BUILDINGS, DEMO_LINKS)
+    this.#hud.mountCityStudio(this.#cityStudio)
+    let observedRevision = -1
+    this.#stopCitySubscription = this.#cityStudio.subscribe(({ published, revision }) => {
+      if (revision === observedRevision) return
+      observedRevision = revision
+      this.#world.setCityPublication(published,revision)
+      if (!published) { this.#hud.cityModel(DEMO_BUILDINGS, DEMO_LINKS); return }
+      this.#hud.cityModel(published.lots.map((lot,index) => {
+        const asset = neonAsset(lot.catalogId)
+        const [width,depth] = footprint(lot)
+        const height = asset?.category === 'landscape' ? '' : ` · этажность: ${lot.floors}`
+        return {id:lot.id,label:`${asset?.label ?? lot.catalogId} · ${index+1}`,kind:asset?.category ?? 'lot',
+          detail:`Участок ${lot.x}, ${lot.z} · ${width} × ${depth}${height}`}
+      }),[],revision)
+    })
     this.#input = new DesktopInput(
       this.#hud.viewport,
       (dx, dy) => { if (!this.#recovery.active && !this.#entryTransition.active && !this.#view) this.#player.look(dx, dy) },
@@ -106,7 +127,7 @@ export class ExplorerApplication {
           this.#entryTransition.cancel()
           this.#hud.entering(false)
           this.#lastUnlock = performance.now()
-          if (this.#hud.panel !== 'city' && this.#hud.panel !== 'map' && this.#hud.panel !== 'agents') this.#hud.show(this.#played ? 'settings' : 'entry')
+          if (this.#hud.panel !== 'city' && this.#hud.panel !== 'map' && this.#hud.panel !== 'agents' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
         }
       },
       () => this.inspect(),
@@ -125,7 +146,7 @@ export class ExplorerApplication {
       onHudHidden: hidden => this.setHudHidden(hidden),
     })
     this.#hud.viewport.addEventListener('pointerlockerror', () => {
-      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents') this.#hud.show(this.#played ? 'settings' : 'entry')
+      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
       this.#hud.error('Курсор не захвачен. Попробуй ещё раз в браузере с мышью и клавиатурой.')
     }, { signal: this.#abort.signal })
     window.addEventListener('keydown', e => {
@@ -151,6 +172,7 @@ export class ExplorerApplication {
       }
       if (e.key !== 'Escape') return
       if (this.#hud.panel === 'map') { e.preventDefault(); this.closeMap() }
+      else if (this.#hud.panel === 'city-studio') { e.preventDefault(); this.#hud.backFromCityStudio() }
       else if (this.#hud.panel === 'agents') { e.preventDefault(); this.#hud.backFromAgents() }
       else if (this.#hud.panel === 'city') this.capture()
       else if (this.#hud.panel === 'settings') {
@@ -165,10 +187,10 @@ export class ExplorerApplication {
   }
 
   capture(): void {
-    if (!this.#ready || this.#entryTransition.active || this.#hud.panel === 'agents') return
+    if (!this.#ready || this.#entryTransition.active || this.#hud.panel === 'agents' || this.#hud.panel === 'city-studio') return
     this.#hud.error('')
     void this.#input.capture().catch(() => {
-      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents') this.#hud.show(this.#played ? 'settings' : 'entry')
+      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
       const action = this.#hud.panel === 'city' ? '«Вернуться к столу»' : this.#played ? '«Вернуться в мир»' : '«Войти в мир»'
       this.#hud.error('Курсор не захвачен. Повтори действие ' + action + ' в браузере с мышью.')
     })
@@ -268,6 +290,7 @@ export class ExplorerApplication {
       locked: this.#input.active(), ready: this.#ready, entering: this.#entryTransition.active, recovery: this.#recovery.active, respawns: this.#respawns,
       hudHidden:this.#explorationHud.hidden, tipsDismissed:this.#explorationHud.tipsDismissed,
       panel: this.#hud.panel, focused: this.#focused?.id ?? null, regions: Object.keys(this.layout.points),
+      cityProjection: this.#world.cityProjectionDiagnostics(),
       renderer: this.#renderer.diagnostics(), frameTimes: [...this.#stats],
       minimap: { presentation:this.#mapFrame?.presentation ?? 'hidden', levelId:this.#mapFrame?.level?.id ?? null,
         center:this.#mapFrame?.center, note:this.#mapFrame?.notice ?? '',
@@ -313,6 +336,7 @@ export class ExplorerApplication {
     cancelAnimationFrame(this.#frame)
     this.#abort.abort()
     this.#input.dispose()
+    this.#stopCitySubscription()
     this.#mapSettings.dispose()
     this.#map.dispose()
     this.#hud.dispose()
@@ -330,6 +354,7 @@ export class ExplorerApplication {
     const simDt = Math.min(width * .001, .25)
     const dt = Math.min(simDt, .075)
     this.#elapsed += dt
+    this.#hud.tickCityStudio(this.#elapsed)
     if (this.#qaHold) {
       this.#frame = requestAnimationFrame(this.step)
       return
