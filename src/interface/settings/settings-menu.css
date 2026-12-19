@@ -313,7 +313,7 @@
 .settings-field {
   position:relative;
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+  grid-template-columns:clamp(148px,14.3vw,174px) minmax(0,1fr);
   align-items:center;
   gap:8px;
   min-height:48px;
@@ -440,6 +440,9 @@
 }
 .compact-city-card #city-return { margin-top:8px; }
 
+@media(min-width:1080px) {
+  .settings-nav-route { grid-template-columns:18px minmax(0,1fr) 7px;gap:7px;padding-inline:8px;font-size:.95rem; }
+}
 @media(max-width:655px) {
   .dialog.settings-overlay { padding:max(9px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
   .settings-card {
@@ -475,12 +478,13 @@
   .settings-looks { gap:5px; }
   .settings-content { padding:10px; }
   .settings-content h4 { margin-top:9px; }
+  .settings-field:not(.settings-switch-row) { grid-template-columns:minmax(0,.84fr) minmax(0,1fr); }
   .settings-footer { margin-inline-start:0; }
   .settings-footer #resume { min-height:49px;max-width:100%; }
 }
 @media(max-width:450px) {
   .settings-looks { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .settings-field { grid-template-columns:minmax(0,.74fr) minmax(0,1fr);font-size:.83rem;gap:5px; }
+  .settings-field { font-size:.83rem;gap:5px; }
   .settings-switch-row { grid-template-columns:minmax(0,1fr) 50px; }
   .settings-content select { font-size:.78rem; }
 }
