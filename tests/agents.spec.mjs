@@ -5,6 +5,18 @@ async function visit(page){
   await page.goto('/?qa=1')
   await expect(page.locator('#enter')).toBeEnabled({timeout:60_000})
 }
+const checkProjectionBounds=async page=>{
+  const groups=await page.locator('#agent-preview').evaluate(preview=>{
+    const clip=preview.getBoundingClientRect()
+    return Array.from(preview.querySelectorAll('#agent-emitter,#agent-mesh')).map(group=>{
+      const box=group.getBBox(), matrix=group.getScreenCTM()
+      const a=new DOMPoint(box.x,box.y).matrixTransform(matrix)
+      const b=new DOMPoint(box.x+box.width,box.y+box.height).matrixTransform(matrix)
+      return a.x>=clip.left-1&&a.y>=clip.top-1&&b.x<=clip.right+1&&b.y<=clip.bottom+1
+    })
+  })
+  expect(groups).toEqual([true,true])
+}
 const take=(page,name,info)=>page.screenshot({path:info.outputPath(name),animations:'disabled'})
 
 test('real desktop gallery: retained settings focus, live projection, options, roster and reload',async({page},info)=>{
@@ -28,6 +40,7 @@ test('real desktop gallery: retained settings focus, live projection, options, r
   const initial=await page.locator('#agent-mesh polygon').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('points')))
   expect(initial.length).toBeGreaterThan(30)
   expect(await page.locator('#agent-emitter polygon').count()).toBeGreaterThan(20)
+  await checkProjectionBounds(page)
   await take(page,'agents-navigator.png',info)
   await page.getByRole('button',{name:'Исполнитель',exact:true}).click()
   await expect(page.locator('#agent-select')).toHaveValue('maker')
@@ -42,6 +55,9 @@ test('real desktop gallery: retained settings focus, live projection, options, r
   expect(rotated).not.toBe(base)
   await page.locator('#agent-zoom-in').click()
   expect(await face.getAttribute('points')).not.toBe(rotated)
+  await page.locator('#agent-zoom-in').click()
+  await page.locator('#agent-zoom-in').click()
+  await checkProjectionBounds(page)
   await page.locator('#agent-view-reset').click()
   expect(await face.getAttribute('points')).toBe(base)
   await page.getByText('Вид и список',{exact:true}).click()
@@ -102,7 +118,10 @@ test.describe('touch presentation',()=>{
     await page.getByRole('button',{name:'Ревизор',exact:true}).tap()
     await expect(page.locator('#agent-select')).toHaveValue('reviewer')
     await gallery.evaluate(node=>{node.scrollTop=0})
+    await checkProjectionBounds(page)
     await take(page,'agents-mobile.png',info)
+    await page.setViewportSize({width:320,height:680})
+    await checkProjectionBounds(page)
     await page.locator('#agents-return').tap()
     await expect(page.locator('#settings-agents')).toBeFocused()
     expect((await read(page)).locked).toBe(false)

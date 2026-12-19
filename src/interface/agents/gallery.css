@@ -45,8 +45,11 @@
 }
 .agent-preview[data-palette="cyan"] { --agent-light:#aaffed; --agent-inside:#164c4b; --agent-glow:#48dbbd; }
 .agent-preview[data-palette="amber"] { --agent-light:#ffd798; --agent-inside:#68462a; --agent-glow:#e9a64a; }
-.agent-projector { position:absolute; inset:0; display:grid; place-items:center; perspective:39rem; }
-.agent-projector svg { display:block; width:min(100%,25rem); max-height:100%; overflow:visible; grid-area:1/1; }
+.agent-projector { position:absolute; inset:0; }
+.agent-projector svg {
+  position:absolute; inset:0; margin:auto; display:block;
+  width:min(100%,25rem); height:100%; overflow:visible;
+}
 .agent-plane { opacity:.67; transform:translateY(.5rem); }
 .agent-projection {
   filter:drop-shadow(0 0 9px var(--agent-glow));
