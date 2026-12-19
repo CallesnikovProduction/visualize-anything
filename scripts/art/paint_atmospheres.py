@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paint the common ruin camera at native pixel resolution using four authored colour plates."""
+"""Paint a common settings-panel atrium from four authored colour plates."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ import random
 from pathlib import Path
 from PIL import Image, ImageColor, ImageDraw
 
-W, H = 480, 270
+W, H = 576, 360
 MOODS = ('day', 'sunset', 'twilight', 'night')
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent
@@ -36,7 +36,7 @@ def stepped(points) -> list[Pt]:
 
 
 class Ruins:
-    """One fixed-camera drawing. Palette, sky accents and cloud density are atmosphere inputs."""
+    """One fixed-camera atrium. Palette, sky accents and cloud density are atmosphere inputs."""
 
     def __init__(self, profile: dict) -> None:
         self.profile = profile
@@ -51,12 +51,6 @@ class Ruins:
         self.portal = palette(profile,'portal',3)
         self.lamp = palette(profile,'lantern',3)
         self.fog = profile['fog']
-        self.shore: list[Pt] = [
-            (176,148),(220,147),(238,151),(260,148),(303,158),(325,177),(339,185),(335,203),
-            (316,214),(311,226),(330,234),(342,246),(341,269),(105,269),(111,250),(133,233),
-            (143,221),(157,216),(169,199),(170,189),(178,177),(165,171),(171,160),
-        ]
-
     def line(self, points, colour: Pal, width: int=1) -> None:
         self.d.line(stepped(points), fill=colour, width=width)
 
@@ -74,7 +68,7 @@ class Ruins:
         for y in range(H):
             for x in range(W):
                 side_sun = max(0,1-abs(x-410)/285)
-                depth = max(0,min(1, y/168 + side_sun*.11))
+                depth = max(0,min(1, y/186 + side_sun*.09))
                 split = depth*2
                 base = min(1, int(split))
                 tone = math.floor((split-base)*18 + BAYER[y%4][x%4]/16)/18
@@ -146,75 +140,6 @@ class Ruins:
         for j in range(6):
             a=r.randrange(-31,34)
             self.line(p([(a,1),(a+r.randrange(2,7),0)]),mix(top,self.moss[2],.26))
-
-    def far_bank(self) -> None:
-        self.island(392,111,.86,32)
-        self.island(333,96,.49,33,.12)
-        self.island(444,121,.39,34,.12)
-        self.island(182,117,.56,35,.10)
-        self.poly([(0,115),(41,110),(58,114),(81,107),(110,117),(141,116),(147,123),(173,127),(192,137),
-                   (232,140),(275,144),(303,141),(337,146),(366,152),(400,151),(480,138),(480,H),(0,H)],self.stone[0])
-        self.poly([(0,145),(100,137),(147,140),(168,148),(201,144),(224,149),(267,148),
-                   (296,154),(331,159),(369,164),(410,154),(480,143),(480,H),(0,H)],self.stone[1])
-
-    def floor(self) -> None:
-        # Slabs fan toward one shared vanishing point. Inset faces break wet edges naturally.
-        r=random.Random(490)
-        vp_x=226
-        levels=[144,152,163,174,188,203,222,245,270]
-        for row,(yt,yb) in enumerate(zip(levels,levels[1:])):
-            wt=18+(yt-144)*.65
-            wb=18+(yb-144)*.65
-            for k in range(-16,17):
-                f=(k+(.48 if row%2 else .02))*1.03
-                xt=vp_x+f*wt
-                xb=vp_x+f*wb
-                if max(xt+wt,xb+wb)<0 or min(xt,xb)>W:
-                    continue
-                p=[(xt+2,yt+1),(xt+wt-3,yt+1),(xt+wt,yt+3),(xb+wb-3,yb-4),(xb+wb-8,yb-1),
-                   (xb+3,yb-1),(xb,yb-3)]
-                warm=max(0,1-abs((xt+xb)*.5-52)/110)*max(0,1-abs(yb-209)/83)
-                base=mix(self.stone[1],self.stone[3],.18+r.random()*.52)
-                base=mix(base,self.lamp[1],warm*.38)
-                self.poly(p,base)
-                self.line([(xt+2,yt+1),(xt+wt-4,yt+1)],mix(base,self.stone[4],.49))
-                self.line([(xb+5,yb-2),(xb+wb-8,yb-2)],mix(base,self.stone[0],.53))
-                for _ in range(4+row):
-                    t=r.random(); y=yt+2+(yb-yt-5)*t
-                    x=xt*(1-t)+xb*t + r.random()*max(1,min(wt,wb)-8)+4
-                    self.rect(x,y,1+r.randrange(2+row//3),1,mix(base,self.stone[r.choice([0,2,4])],r.uniform(.16,.48)))
-                if row>2 and r.random()<.42:
-                    x=xb+wb*r.uniform(.2,.74)
-                    y=yb-2
-                    self.line([(x,y-1),(x+4,y-3),(x+7,y-3)],self.moss[0])
-                    self.rect(x+2,y-2,r.randrange(2,7),1,mix(self.moss[1],self.lamp[1],warm*.28))
-        self.poly(self.shore,self.water[0])
-        self.line(self.shore[:-2],mix(self.water[1],self.stone[3],.38))
-        water=Image.new('1',(W,H),0)
-        ImageDraw.Draw(water).polygon(self.shore,fill=1)
-        gloss=Image.new('RGB',(W,H),self.water[0])
-        ink=ImageDraw.Draw(gloss)
-        for y in range(148,H):
-            a=(y-148)/max(1,H-148)
-            c=mix(self.water[1],self.water[0],.14+a*.76)
-            ink.line((0,y,W,y),fill=c)
-        for _ in range(510):
-            y=r.randrange(150,H); x=r.randrange(97,344)
-            q=r.random()
-            range_lit=max(0,1-abs(x-(258+(y-160)*.38))/74)
-            c=mix(self.water[1],self.water[2 if q<.91 else 3],q*.59*range_lit+.15)
-            if abs(x-174)<28 and y<213 and q>.79:
-                c=mix(c,self.portal[1],.40)
-            if abs(x-146)<24 and y>209 and q>.88:
-                c=mix(c,self.lamp[2],.36)
-            ww=1+r.randrange(2+int((y-149)/12))+(r.randrange(10) if q>.89 else 0)
-            ink.rectangle((x,y,x+ww,y+(q>.9 and y>225)), fill=c)
-        self.image.paste(gloss,(0,0),water)
-        for i,(x,y) in enumerate([(188,172),(215,175),(297,179),(312,195),(160,218),(174,212),(318,243),(134,245),(147,253),(124,260)]):
-            self.poly([(x-5,y),(x-2,y-2),(x+5,y-2),(x+7,y),(x+2,y+2),(x-4,y+1)],mix(self.moss[0],self.water[1],.24))
-            self.line([(x-3,y-1),(x+3,y-1)],self.moss[1])
-            if i in (2,5,8):
-                self.rect(x+2,y-3,1,2,self.portal[2])
 
     def wall_chunk(self, x, y, width, height, seed, opacity=0.0) -> None:
         r=random.Random(seed)
@@ -319,44 +244,153 @@ class Ruins:
             self.poly([(a,b-2),(a+side*4,b-4),(a+side*7,b-1),(a+side*5,b+3),(a+side*2,b+4)],self.moss[1+(j%5==0)])
             self.rect(a+side*3,b-1,1,2,self.moss[2])
 
-    def paint(self) -> Image.Image:
+    def ambient_foyer(self) -> None:
+        """The quiet region is painted, but contains no legible foreground objects."""
+        midnight, lift = palette(self.profile, 'inner', 2)
+        ink = Image.new('RGB',(W,H),midnight)
+        brush = ImageDraw.Draw(ink)
+        for y in range(0,H,2):
+            amount = .14 + .62*(y/H)**1.30
+            brush.rectangle((0,y,W,y+1),fill=mix(midnight,lift,amount))
+        for (x,y,ax,ay,level) in [(55,176,230,250,.16),(304,356,290,154,.13),(559,133,240,185,.20)]:
+            wash=Image.new('L',(W,H),0)
+            mask=ImageDraw.Draw(wash)
+            for i in range(15,0,-1):
+                r=i/15
+                mask.ellipse((x-ax*r,y-ay*r,x+ax*r,y+ay*r),
+                             fill=round(255*level*(1-r)**.75))
+            ink.paste(lift,(0,0,W,H),wash)
+        self.image=ink
+        self.d=ImageDraw.Draw(self.image)
+
+    def opening(self) -> None:
+        """A genuine arch aperture cuts into the quiet stone frame, not a wallpaper wash."""
+        ink=self.image
+        self.image=Image.new('RGB',(W,H))
+        self.d=ImageDraw.Draw(self.image)
         self.sky_field()
-        self.far_bank()
-        self.floor()
-        self.wall_chunk(66,114,126,44,607,.26)
-        self.wall_chunk(107,104,49,26,609,.21)
-        self.wall_chunk(269,137,48,19,617,.30)
-        self.wall_chunk(401,132,72,41,618,.16)
-        self.arch(356,145,49,47,7,164,624,.40)
-        self.arch(199,151,25,27,6,166,680,.39)
-        for i,(dx,dy) in enumerate([(186,128),(187,135),(184,148),(210,144),(239,146),(338,148),(362,139),(402,160)]):
-            self.rect(dx,dy,1+i%3,3+i%4,mix(self.portal[1],self.stone[3],.21+i*.035))
-        self.arch(344,129,131,105,21,202,648,.08)
-        self.wall_chunk(-7,8,87,138,691)
-        self.poly([(0,0),(111,0),(106,17),(95,18),(95,25),(87,25),(87,65),(79,66),(76,101),
-                   (68,140),(60,145),(24,144),(18,166),(0,168)],mix(self.stone[0],self.stone[1],.44))
-        self.wall_chunk(-6,2,72,132,711)
-        self.wall_chunk(69,14,16,71,700)
-        self.wall_chunk(0,126,78,37,712)
-        self.wall_chunk(0,164,39,34,713)
-        self.poly([(0,244),(33,228),(54,229),(69,241),(94,252),(99,270),(0,270)],self.stone[0])
-        self.poly([(0,244),(33,229),(52,230),(70,242),(64,248),(24,249),(0,260)],self.stone[1])
-        for i,(x,y,growth,dx) in enumerate([(24,0,112,18),(44,0,68,16),(87,3,65,16),(111,5,28,-5),
-            (212,80,54,-6),(270,18,37,-7),(310,13,51,7),(390,16,48,-4),(447,64,44,-7),(466,90,55,4)]):
-            self.vines(x,y,growth,dx,849+i)
-        for i,(x,y,h,lean) in enumerate([(39,218,41,-18),(68,217,31,8),(20,227,36,15),(86,249,34,-8),(9,261,53,17),
-            (43,254,39,-8),(67,266,35,11),(106,264,29,-10),(340,237,33,-9),(418,223,31,17),(459,245,41,-16),
-            (380,242,25,-8),(26,193,32,-7),(165,159,12,3),(267,181,14,-3),(443,171,15,-3),(18,269,61,-8)]):
-            self.shoot(x,y,h,119+i,lean=lean)
-        for i,(x,y,scale) in enumerate([(40,194,1.64),(129,157,.65),(243,158,.47),(432,175,.55)]):
-            self.lantern(x,y,scale,890+i)
-        for j,(x,y,h) in enumerate([(18,237,15),(30,235,11),(45,230,9),(71,241,12),(404,231,8),(425,229,13),(449,251,12)]):
-            c=mix(self.portal[1],self.moss[0],.28)
+        self.island(538,133,.73,4294,.10)
+        self.island(468,145,.43,4297,.15)
+        self.island(567,156,.40,4298,.16)
+        for k in range(4):
+            h=173+k*8
+            tint=mix(self.haze[0],self.water[k],.63)
+            self.poly([(387,h-3),(477,h-5),(577,h+2),(576,h+14),(439,h+10)],tint)
+        for x,y,w in [(469,182,23),(517,181,16),(550,190,18),(495,204,33),(526,208,11),(544,220,29),(488,227,16)]:
+            self.rect(x,y,w,1,mix(self.water[3],self.haze[0],.45))
+        sky=self.image
+        self.image=ink; self.d=ImageDraw.Draw(ink)
+        aperture=Image.new('L',(W,H),0)
+        points=[(530+112*math.cos(i*math.pi/36),153-107*math.sin(i*math.pi/36)) for i in range(37)]
+        points += [(420,199),(435,236),(444,280),(576,321),(592,280),(642,273)]
+        ImageDraw.Draw(aperture).polygon(stepped(points),fill=255)
+        ink.paste(sky,(0,0),aperture)
+
+    def apron(self) -> None:
+        """Hand-sized chipped paving stones, with narrow reflected bands along the threshold."""
+        r=random.Random(1187)
+        vanishing=331
+        rows=[291,301,314,331,349,364]
+        for row,(top,bottom) in enumerate(zip(rows,rows[1:])):
+            for i in range(-14,15):
+                a=i+(row%2)*.51
+                w1=23+row*10;w2=w1+12
+                near=vanishing+a*w1
+                far=vanishing+a*w2
+                if max(near+w1,far+w2)<0 or min(near,far)>W:continue
+                y=top+r.randrange(-2,2);low=bottom+r.randrange(-2,2)
+                source=mix(self.stone[0],self.stone[2],.35+.26*r.random())
+                light=max(0,(near-332)/224)*.20
+                source=mix(source,self.water[3],light)
+                mod=max(0,1-abs((near+far)*.5-99)/147)
+                if row>=2:
+                    source=mix(source,self.lamp[1],mod*.10)
+                self.poly([(near+3,y),(near+w1-4,y),(near+w1,y+5),(far+w2-5,low-2),(far+1,low-3),(far-2,low-6)],source)
+                self.line([(near+6,y+1),(near+w1-5,y+1)],mix(source,self.stone[4],.17+light))
+                self.line([(far+3,low-2),(far+w2-6,low-2)],mix(source,self.stone[0],.61))
+                for j in range(3+row):
+                    x=r.randrange(round(min(near,far)+4),round(max(near+w1,far+w2)-2))
+                    yy=r.randrange(y+3,max(y+4,low-3))
+                    self.rect(x,yy,1+(j%3),1,mix(source,self.water[(row+j)%4],.19))
+        for i,(x,y,w) in enumerate([(109,326,35),(124,336,24),(134,342,58),(170,349,37),(396,334,38),(421,347,55),(453,350,30),(478,353,54),(511,348,27)]):
+            hue=mix(self.lamp[1],self.stone[2],.56) if i<4 else mix(self.water[2],self.stone[1],.40)
+            self.rect(x,y,w,1+(i%3==0),hue)
+
+    def limestone_stairs(self) -> None:
+        """Whole descending/ascending treads cast onto their individual risers."""
+        r=random.Random(2016)
+        for step in range(13):
+            # Paint higher terraces first; each lower tread overlaps the base of its riser.
+            y=125+(step*17)
+            left=-19+step*.93
+            right=42+step*11.9
+            depth=8+(step%3)
+            h=10+(step%2)
+            top=[(left+6,y-depth),(right-8,y-depth+1),(right+3,y-4),(right,y),(left,y),(left+3,y-3)]
+            riser=[(left,y),(right,y),(right-5,y+h),(left+3,y+h+1)]
+            warm=max(0,1-abs(step-9.0)/5)*.39
+            side=mix(self.stone[0],self.stone[2],.43+.14*r.random())
+            upper=mix(self.stone[1],self.stone[4],.38+r.random()*.17)
+            upper=mix(upper,self.lamp[1],warm)
+            self.poly(riser,side)
+            self.poly([(right-3,y),(right+4,y-5),(right+7,y+3),(right+1,y+h-3),(right-5,y+h)],mix(side,self.stone[0],.39))
+            self.poly(top,upper)
+            self.line([(left+5,y),(right-1,y),(right+2,y-4)],mix(upper,self.stone[4],.59))
+            self.line([(left+3,y+h),(right-5,y+h)],mix(side,self.stone[0],.69))
+            for seam in range(1,2+step//3):
+                pos=left+seam*(right-left)/(2+step//3)
+                self.line([(pos+4,y-depth+1),(pos,y-1),(pos+1,y+h-1)],mix(side,self.stone[0],.54))
+                if (step+seam)%3==1:
+                    self.rect(pos,y-2,r.randrange(3,9),1,self.moss[0])
+                    self.rect(pos+2,y-2,r.randrange(2,5),1,mix(self.moss[1],self.lamp[1],warm*.44))
+            for _ in range(6+step):
+                x=r.randrange(round(left+8),round(right-1))
+                if x<0:continue
+                surface = upper if r.random()>.52 else side
+                yy=y-r.randrange(2,depth) if surface==upper else y+r.randrange(1,h)
+                self.rect(x,yy,1+r.randrange(3),1,mix(surface,self.stone[r.choice((0,1,3,4))],r.uniform(.20,.53)))
+
+    def hanging_crown(self) -> None:
+        """Overhanging relief and a few botanical silhouettes leave the header legible."""
+        self.poly([(0,0),(125,0),(119,9),(105,13),(104,23),(88,25),(84,31),(79,31),(75,44),(63,44),
+                   (56,60),(43,61),(34,74),(23,80),(0,96)],self.stone[0])
+        self.wall_chunk(-3,0,80,39,611,.05)
+        self.wall_chunk(-15,41,62,35,617,.11)
+        self.poly([(370,0),(576,0),(576,18),(553,22),(544,26),(530,26),(522,34),(497,38),(480,29),
+                   (466,17),(435,21),(426,11),(394,10)],self.stone[0])
+        self.wall_chunk(442,0,135,24,632,.10)
+        for i,(x,y,l,dx) in enumerate([
+            (13,0,73,12),(35,1,55,10),(54,5,63,-4),(76,1,42,11),(98,0,27,3),
+            (403,1,36,-7),(432,1,49,10),(457,0,51,-6),(486,1,58,-7),(518,0,51,9),
+            (548,10,52,-5),(566,12,40,5),(571,90,46,-6),(411,109,33,8),
+        ]):
+            self.vines(x,y,l,dx,2900+i)
+
+    def paint(self) -> Image.Image:
+        self.ambient_foyer()
+        self.opening()
+        # Distinct shallow relief on the outer sides, not panels of generated noise.
+        self.wall_chunk(-11,64,73,117,904,.08)
+        self.wall_chunk(544,121,43,143,919,.14)
+        self.arch(552,166,103,100,13,298,3512,.36)
+        self.arch(528,146,125,112,29,301,3501,.07)
+        self.apron()
+        self.limestone_stairs()
+        self.hanging_crown()
+        for i,(x,y,h,lean) in enumerate([
+            (11,159,20,7),(39,189,22,-14),(7,233,30,10),(28,261,36,-7),(58,284,28,-4),
+            (8,308,45,22),(43,335,39,-8),(18,357,47,22),(73,354,24,13),(94,356,21,9),
+            (418,319,22,-3),(465,315,27,-6),(527,315,24,7),(554,351,31,12),(570,354,43,-3)
+        ]):
+            self.shoot(x,y,h,795+i,lean=lean)
+        for i,(x,y,scale) in enumerate([(24,203,.83),(68,277,1.52),(24,324,.88),(524,278,.55)]):
+            self.lantern(x,y,scale,1250+i)
+        for j,(x,y,h) in enumerate([(11,347,13),(27,352,10),(49,357,16),(65,353,8),(548,332,10),(563,348,13)]):
+            c=mix(self.portal[1],self.moss[0],.16)
             self.rect(x,y-h+3,1+(j%2),h-3,c)
             self.poly([(x-5,y-h+2),(x-3,y-h-1),(x+2,y-h-2),(x+5,y-h+2),(x+4,y-h+4),(x-4,y-h+4)],c)
             self.line([(x-3,y-h),(x+2,y-h)],mix(self.portal[2],self.water[2],.24))
         return self.image
-
 
 def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)

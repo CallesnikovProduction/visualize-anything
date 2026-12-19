@@ -123,9 +123,8 @@
     </div>
   </section>
   <section id="settings-panel" class="dialog settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
-    <div class="panel-card pixel-modal-card settings-card">
-      <span class="settings-aura" aria-hidden="true"></span>
-      <i class="pixel-modal-corner nw" aria-hidden="true"></i><i class="pixel-modal-corner ne" aria-hidden="true"></i><i class="pixel-modal-corner sw" aria-hidden="true"></i><i class="pixel-modal-corner se" aria-hidden="true"></i>
+    <div class="settings-stage" aria-hidden="true"><img class="settings-scene" alt="" decoding="async" draggable="false"></div>
+    <div class="settings-card">
       <header class="settings-heading">
         <p class="eyebrow"><span class="settings-rune" aria-hidden="true"></span> Пространственная лаборатория</p>
         <h2 id="settings-title">Настройки</h2>
@@ -138,36 +137,40 @@
           <button type="button" class="settings-nav-key" data-settings-section="minimap" aria-controls="settings-content" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M9 0h2v3h3v2h3v4h3v2h-3v3h-2v3h-4v3H9v-3H6v-2H3v-4H0V9h3V6h2V3h4zm0 5H6v2H5v6h2v2h6v-2h2V7h-2V5zm0 3h2v1h1v2h-1v1H9v-1H8V9h1z" fill-rule="evenodd"/></svg><span>Миникарта</span></button>
           <button id="settings-city-studio" class="settings-nav-key settings-nav-route" type="button" aria-controls="city-studio-panel"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M0 18h20v2H0zm2-2V8h4v8zm5 0V2h6v14zm7 0V7h4v9zM9 4v2h2V4zm0 4v2h2V8z" fill-rule="evenodd"/></svg><span>Мастерская города</span><b aria-hidden="true">›</b></button>
         </nav>
-        <div id="settings-content" class="settings-content" role="region" aria-labelledby="settings-section-title">
-          <h3 id="settings-section-title">Общие</h3>
-          <section id="settings-atmosphere" aria-labelledby="settings-atmosphere-title">
-            <h4 id="settings-atmosphere-title">Атмосфера</h4>
-            <select id="atmosphere" hidden aria-hidden="true" tabindex="-1"><option value="daylight">Дневной свет</option><option value="sunset">Закат</option><option value="twilight">Сумерки</option><option value="night">Ночь</option></select>
-            <div class="settings-looks" role="group" aria-labelledby="settings-atmosphere-title">
-              <button type="button" class="settings-look" data-settings-mood="daylight" aria-pressed="false"><img src="./art/atmosphere/day.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-sun"/></svg> День</span></button>
-              <button type="button" class="settings-look" data-settings-mood="sunset" aria-pressed="false"><img src="./art/atmosphere/sunset.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-sunset"/></svg> Закат</span></button>
-              <button type="button" class="settings-look" data-settings-mood="twilight" aria-pressed="true"><img src="./art/atmosphere/twilight.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-moon"/></svg> Сумерки</span></button>
-              <button type="button" class="settings-look" data-settings-mood="night" aria-pressed="false"><img src="./art/atmosphere/night.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-stars"/></svg> Ночь</span></button>
+        <div class="settings-content-frame">
+          <span class="settings-aura" aria-hidden="true"></span>
+          <i class="pixel-modal-corner nw" aria-hidden="true"></i><i class="pixel-modal-corner se" aria-hidden="true"></i>
+          <div id="settings-content" class="settings-content" role="region" aria-labelledby="settings-section-title">
+            <h3 id="settings-section-title">Общие</h3>
+            <section id="settings-atmosphere" aria-labelledby="settings-atmosphere-title">
+              <h4 id="settings-atmosphere-title">Атмосфера</h4>
+              <select id="atmosphere" hidden aria-hidden="true" tabindex="-1"><option value="daylight">Дневной свет</option><option value="sunset">Закат</option><option value="twilight">Сумерки</option><option value="night">Ночь</option></select>
+              <div class="settings-looks" role="group" aria-labelledby="settings-atmosphere-title">
+                <button type="button" class="settings-look" data-settings-mood="daylight" aria-pressed="false"><span class="settings-look-frame" aria-hidden="true"><img src="./art/settings-stage/day-card.webp" alt="" width="320" height="180" decoding="async"></span><span class="settings-look-caption"><svg aria-hidden="true"><use href="#icon-sun"/></svg> День</span></button>
+                <button type="button" class="settings-look" data-settings-mood="sunset" aria-pressed="false"><span class="settings-look-frame" aria-hidden="true"><img src="./art/settings-stage/sunset-card.webp" alt="" width="320" height="180" decoding="async"></span><span class="settings-look-caption"><svg aria-hidden="true"><use href="#icon-sunset"/></svg> Закат</span></button>
+                <button type="button" class="settings-look" data-settings-mood="twilight" aria-pressed="true"><span class="settings-look-frame" aria-hidden="true"><img src="./art/settings-stage/twilight-card.webp" alt="" width="320" height="180" decoding="async"></span><span class="settings-look-caption"><svg aria-hidden="true"><use href="#icon-moon"/></svg> Сумерки</span></button>
+                <button type="button" class="settings-look" data-settings-mood="night" aria-pressed="false"><span class="settings-look-frame" aria-hidden="true"><img src="./art/settings-stage/night-card.webp" alt="" width="320" height="180" decoding="async"></span><span class="settings-look-caption"><svg aria-hidden="true"><use href="#icon-stars"/></svg> Ночь</span></button>
+              </div>
+            </section>
+            <div id="settings-graphics-controls" class="settings-graphics-controls">
+              <label class="settings-field" for="quality"><span>Качество графики</span><select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select></label>
+              <label class="settings-field settings-switch-row" for="hide-hud"><span>Скрывать HUD в мире <kbd>H</kbd></span><input id="hide-hud" class="settings-switch-input" type="checkbox"><span class="settings-switch" aria-hidden="true"></span></label>
             </div>
-          </section>
-          <div id="settings-graphics-controls" class="settings-graphics-controls">
-            <label class="settings-field" for="quality"><span>Качество графики</span><select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select></label>
-            <label class="settings-field settings-switch-row" for="hide-hud"><span>Скрывать HUD в мире <kbd>H</kbd></span><input id="hide-hud" class="settings-switch-input" type="checkbox"><span class="settings-switch" aria-hidden="true"></span></label>
+            <section id="settings-controls" aria-label="Клавиши управления" hidden>
+              <dl class="settings-key-guide">
+                <div><dt>Движение</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+                <div><dt>Прыжок</dt><dd><kbd>Space</kbd></dd></div>
+                <div><dt>Присесть</dt><dd><kbd>Ctrl</kbd></dd></div>
+                <div><dt>Открыть объект</dt><dd><kbd>ЛКМ</kbd></dd></div>
+                <div><dt>Карта</dt><dd><kbd>M</kbd></dd></div>
+                <div><dt>Показать / скрыть HUD</dt><dd><kbd>H</kbd></dd></div>
+                <div><dt>Настройки или возврат</dt><dd><kbd>Esc</kbd></dd></div>
+              </dl>
+            </section>
+            <section id="settings-minimap" aria-label="Параметры миникарты" hidden>
+              <div id="minimap-preferences"></div>
+            </section>
           </div>
-          <section id="settings-controls" aria-label="Клавиши управления" hidden>
-            <dl class="settings-key-guide">
-              <div><dt>Движение</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
-              <div><dt>Прыжок</dt><dd><kbd>Space</kbd></dd></div>
-              <div><dt>Присесть</dt><dd><kbd>Ctrl</kbd></dd></div>
-              <div><dt>Открыть объект</dt><dd><kbd>ЛКМ</kbd></dd></div>
-              <div><dt>Карта</dt><dd><kbd>M</kbd></dd></div>
-              <div><dt>Показать / скрыть HUD</dt><dd><kbd>H</kbd></dd></div>
-              <div><dt>Настройки или возврат</dt><dd><kbd>Esc</kbd></dd></div>
-            </dl>
-          </section>
-          <section id="settings-minimap" aria-label="Параметры миникарты" hidden>
-            <div id="minimap-preferences"></div>
-          </section>
         </div>
       </div>
       <footer class="settings-footer">

@@ -13,6 +13,8 @@ function requireChild<T extends HTMLElement>(host:HTMLElement, selector:string):
 
 /** Presentational sections; world preferences still flow through ExplorerHud's controls. */
 export class SettingsMenu {
+  readonly #panel: HTMLElement
+  readonly #scene: HTMLImageElement
   readonly #select: HTMLSelectElement
   readonly #nav: HTMLButtonElement[]
   readonly #looks: HTMLButtonElement[]
@@ -25,6 +27,8 @@ export class SettingsMenu {
   #section: Section = 'general'
 
   constructor(panel: HTMLElement) {
+    this.#panel=panel
+    this.#scene=requireChild(panel,'.settings-scene')
     this.#select=requireChild(panel,'#atmosphere')
     this.#nav=Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-settings-section]'))
     this.#looks=Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-settings-mood]'))
@@ -64,9 +68,16 @@ export class SettingsMenu {
     }
   }
 
-  /** An application-initiated atmosphere change updates all four preview states. */
+  /** The active atmosphere selects both the card and its separate scenic composition. */
   syncAtmosphere():void {
-    for(const card of this.#looks) card.setAttribute('aria-pressed',String(card.dataset.settingsMood===this.#select.value))
+    const mood=this.#select.value
+    const active=this.#looks.find(card=>card.dataset.settingsMood===mood)
+    for(const card of this.#looks) card.setAttribute('aria-pressed',String(card===active))
+    if(!isAtmosphereMode(mood)||!active) return
+    this.#panel.dataset.settingsTheme=mood
+    const phase=mood==='daylight'?'day':mood
+    const artwork=`./art/settings-stage/${phase}.webp`
+    if(this.#scene.getAttribute('src')!==artwork) this.#scene.setAttribute('src',artwork)
   }
 
   focus():void {
