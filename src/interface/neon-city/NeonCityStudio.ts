@@ -12,6 +12,7 @@ export interface CityStudioView {
   show(): void
   hide(): void
   focus(): void
+  update(elapsedSeconds:number): void
   dispose(): void
 }
 
@@ -178,6 +179,9 @@ class StudioView implements CityStudioView {
   }
   hide():void { this.panel.hidden=true }
   focus():void { this.#draftTab.focus({preventScroll:true}) }
+  update(elapsedSeconds:number):void {
+    if(!this.panel.hidden) this.#renderer.tick(elapsedSeconds)
+  }
   dispose():void {
     this.#abort.abort()
     this.#stop()
