@@ -64,7 +64,7 @@ export function cityInformationAnchor(table: LandmarkSpec): InformationAnchor {
   const [x,y,z] = table.position
   const [width,,depth] = table.size ?? [3.4,1.0,2.35]
   return {
-    id: table.id, name: 'AI City Sanctuary', description: 'Демонстрационный город и связи',
+    id: table.id, name: 'AI City Sanctuary', description: 'Городская голограмма и мастерская',
     type: 'AI City Altar', category: 'AI Cities', icon: '◈', state: 'active', visualizationId: 'demonstration-city',
     proxy: { id: table.id, center: [x, y + .45, z], size: [width * .90, 1.55, depth * .92] },
   }

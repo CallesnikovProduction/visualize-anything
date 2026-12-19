@@ -1,0 +1,87 @@
+#agent-preview .carved-hologram-stage {
+  background:#101820;
+}
+#agent-preview .carved-hologram-stage svg {
+  width:min(100%,33rem);
+  height:100%;
+  overflow:hidden;
+}
+#agent-preview .carved-hologram-stage .agent-plane {
+  opacity:1;
+  transform:none;
+}
+#agent-preview .carved-hologram-stage .agent-projection {
+  filter:none;
+}
+#agent-preview .carved-hologram-stage .agent-orbit {
+  display:none;
+}
+#agent-preview .carved-hologram-stage .agent-face {
+  --tile:#465375;
+  --edge:#222d3f;
+  --shade:#111b26;
+  --shade-mix:0%;
+  fill:color-mix(in srgb,var(--tile),var(--shade) var(--shade-mix));
+  stroke:var(--edge);
+  stroke-width:.34;
+  stroke-linejoin:miter;
+  opacity:1;
+}
+#agent-preview .carved-hologram-stage .agent-face[data-shade="top"] { --shade:#f7ecdb; --shade-mix:21%; }
+#agent-preview .carved-hologram-stage .agent-face[data-shade="side"] { --shade:#0b1417; --shade-mix:34%; }
+#agent-preview .carved-hologram-stage .agent-face[data-tone="core"] {
+  --tile:color-mix(in srgb,var(--agent-glow) 43%,#3b4e56);
+  --edge:color-mix(in srgb,var(--agent-light) 14%,#162325);
+}
+#agent-preview .carved-hologram-stage .agent-face[data-tone="trim"] {
+  --tile:color-mix(in srgb,var(--agent-light) 65%,#68858a);
+  --edge:color-mix(in srgb,var(--agent-light) 21%,#344043);
+}
+#agent-preview .carved-hologram-stage .agent-face[data-tone="glint"] {
+  --tile:color-mix(in srgb,var(--agent-light) 91%,#f0eaca);
+  --edge:var(--agent-light);
+}
+#agent-preview .carved-hologram-stage .agent-face[data-tone="metal"] {
+  --tile:#65716c; --edge:#283738;
+}
+#agent-preview .carved-hologram-stage .agent-face[data-tone="plinth"] {
+  --tile:#57605a; --edge:#232f31;
+}
+#agent-preview .carved-hologram-stage .agent-face[data-tone="shadow"] {
+  --tile:#263438; --edge:#152123;
+}
+#agent-preview[data-style="line"] .carved-hologram-stage .agent-spin .agent-face {
+  stroke:color-mix(in srgb,var(--agent-light) 47%,var(--edge));
+  stroke-width:.58;
+}
+#agent-preview[data-style="line"] .carved-hologram-stage .agent-spin .agent-face[data-tone="glint"] {
+  stroke:var(--agent-light);
+}
+#agent-preview[data-style="solid"] .carved-hologram-stage .agent-spin .agent-face {
+  --shade-mix:0%;
+  stroke-width:.35;
+}
+#agent-preview[data-style="solid"] .carved-hologram-stage .agent-spin .agent-face[data-shade="top"] { --shade-mix:22%; }
+#agent-preview[data-style="solid"] .carved-hologram-stage .agent-spin .agent-face[data-shade="side"] { --shade-mix:45%; }
+#agent-preview .carved-hologram-stage .agent-mesh-link {
+  stroke:var(--agent-light);
+  stroke-width:.78;
+  stroke-dasharray:none;
+  opacity:.62;
+}
+#agent-preview[data-motion="true"] .carved-hologram-stage .agent-spin {
+  animation:carved-artifact-float 5s ease-in-out infinite;
+}
+@keyframes carved-artifact-float {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #agent-preview[data-motion="true"] .carved-hologram-stage .agent-spin { animation:none; }
+}
+#agent-preview[data-style="line"] .carved-hologram-stage .agent-spin .agent-face[data-tone="core"] {
+  fill-opacity:.42;
+}
+#agent-preview[data-style="line"] .carved-hologram-stage .agent-spin .agent-face[data-tone="shadow"] {
+  fill-opacity:.58;
+}
