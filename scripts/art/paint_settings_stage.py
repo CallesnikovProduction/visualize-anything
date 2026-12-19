@@ -97,14 +97,6 @@ class Atelier:
                 # It falls off to nothing across the quiet content column.
                 beam = max(0, 1-abs(x-(626-(y-138)*.21))/141)**1.7
                 c = mix(c, q["clouds"][-1], beam*sky*q["skyLight"]*.44)
-        if self.terrace and warm:
-            # One field in plate coordinates for treads, risers and the mortar
-            # underneath. Materials respond differently to the same exposure.
-            direct = smooth_falloff(math.hypot((x-119)/148, (y-365)/93))
-            upper = smooth_falloff(math.hypot((x-30)/68, (y-226)/49))
-            floor_gain = .82 if pigment == "puddle" else 1.0
-            exposure = (direct*.68 + upper*.245) * warm * q["lampLight"] * floor_gain
-            return mix(c, q["amber"][1], exposure)
         if not self.terrace:
             for lx,ly,reach,power in self.lights:
                 distance = math.hypot((x-lx)*.84, (y-ly)*1.06)
@@ -131,7 +123,7 @@ class Atelier:
         md.polygon(grid([(x-x0,y-y0) for x,y in warped]),fill=255)
         layer=Image.new("RGB", mask.size, c)
         d=ImageDraw.Draw(layer)
-        if self.terrace and (sky>=.13 or warm):
+        if self.terrace and sky>=.13:
             # Sample one lattice in image space, not one lattice per face. The
             # receiving polygon clips the sampled light, including chipped seams.
             for y in range(y0-y0%2,y1+1,2):
@@ -183,6 +175,50 @@ class Atelier:
             mask=mask.filter(ImageFilter.GaussianBlur(softness))
         c=tint if tint is not None else self.p["stone"][0]
         self.image.paste(c, (0,0,self.w,self.h), mask)
+
+    def warm_terrace(self):
+        """Apply one irradiance field to the finished terrace, seam to seam.
+
+        The flat flags do not get per-face lighting coefficients; their colour and
+        cracks are material, not phantom steps in the light. The silhouettes and
+        narrow contact shadows survive underneath this unquantized wash.
+        """
+        p=self.image.load()
+        amber=self.p["amber"][1]
+        power=self.p["lampLight"]
+        for y in range(165,self.h):
+            for x in range(min(303,self.w)):
+                main=smooth_falloff(math.hypot((x-112)/154.0,(y-361)/104.0))
+                small=smooth_falloff(math.hypot((x-29)/59.0,(y-224)/48.0))
+                amount=(.54*main+.19*small)*power
+                if amount<=.002:
+                    continue
+                here=p[x,y]
+                # Let deep cracks catch a little bounce without washing them out.
+                diffuse=.60+.40*CLAMP(((here[0]+here[1]+here[2])/3-18)/45)
+                p[x,y]=mix(here,amber,amount*diffuse)
+
+    def back_wall_relief(self):
+        """Subdued stepped ledges beneath the title, not a crop or frame."""
+        # Individual broad clefts share one sloping top, with shallow undersides.
+        # The darkest indigo above stays quiet enough for the native type.
+        for i, face in enumerate((
+            [(7,37),(77,34),(124,40),(182,38),(217,46),(211,51),(166,49),(127,54),(48,49),(8,52)],
+            [(14,73),(55,68),(91,74),(148,71),(201,80),(232,77),(257,87),(248,91),(196,87),(152,93),(105,83),(52,85),(11,82)],
+            [(14,108),(51,102),(115,113),(153,109),(190,116),(232,110),(273,118),(271,126),(219,124),(176,127),(97,123),(47,117),(14,121)],
+            [(32,143),(83,137),(122,142),(176,139),(226,146),(253,144),(272,152),(260,161),(213,157),(171,161),(119,154),(79,155),(32,152)],
+        )):
+            muted=(.151,.171,.172,.158)[i]
+            self.face(face,muted,seed=51301+i*31,sky=.085,detail=.94,edge=.38)
+        # Sparse bridge cracks run through two planes rather than repeating
+        # one brick pattern. They remain only a few values off the rock.
+        for pts in (
+            [(88,37),(91,43),(86,53),(87,61),(82,64)],
+            [(193,76),(196,79),(195,88),(198,95),(190,99)],
+            [(111,109),(116,114),(113,122),(116,129),(111,137)],
+            [(244,146),(249,151),(245,156),(245,166)],
+        ):
+            self.line(pts,self.hue(*pts[0],.109,.073))
 
     def sky_field(self, small=False):
         q=self.p
@@ -331,6 +367,7 @@ class Atelier:
                   .114,seed=35,sky=.076,detail=1.09)
         self.face([(316,0),(428,0),(411,62),(433,112),(410,179),(435,266),(415,315),(384,256),
                    (377,154),(357,113)],.165,seed=212,sky=.13,detail=.8)
+        self.back_wall_relief()
         # Broad penumbra along canopy, separate from the sharp masonry silhouettes.
         self.occlusion([(-20,-20),(194,-16),(154,39),(130,74),(107,130),(69,172),
                         (15,185),(-19,193)],softness=10,opacity=.39)
@@ -375,8 +412,13 @@ class Atelier:
                 cut=ra.uniform(1,6)
                 p=[(ax+2,ya+1),(bx-2.6,ya+1),(cx-1,bottom-cut),
                    (cx-cut-2,bottom),(dx+3,bottom),(dx+1,bottom-cut)]
+                # At the lamp's flat landing, stone variation stays limited
+                # to mineral texture; never darkening successive rows like steps.
+                flat_apron=CLAMP((275-(ax+bx+dx+cx)*.25)/145)*CLAMP((yb-297)/82)
                 v=ra.uniform(.20,.34)+(i/len(planes))*.055
-                self.face(p,v,seed=31531+i*89+j,sky=.158 if j%3==0 else .094,warm=.5,edge=.64)
+                v=v*(1-flat_apron)+.306*flat_apron
+                self.face(p,v,seed=31531+i*89+j,sky=.158 if j%3==0 else .094,
+                          edge=.64*(1-flat_apron*.58))
                 if (i*11+j)%4==0 and i>1:
                     self.face([(ax+8,ya+4),(bx-14,ya+5),(cx-22,yb-12),
                                (dx+18,yb-8),(dx+22,yb-13)],v-.11,seed=i*55+j,
@@ -418,8 +460,13 @@ class Atelier:
                 def lerp(A,B,t): return (A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t)
                 p0,p1,p2,p3=lerp(d,c,ul),lerp(d,c,vr),lerp(a,b,vr),lerp(a,b,ul)
                 level=.33+i*.026+r.uniform(.015,.10)
-                self.face([p0,p1,p2,p3],level,seed=8098+i*17+j,sky=.155,warm=.79,detail=1.6,edge=1.26)
-                if j%2==0 and i>=3:
+                # The two broad near faces are one landing under the fixture.
+                # Keep the darker side/riser at the actual outside of the stair.
+                if i>=6:
+                    level=.47+(level-.47)*.24
+                self.face([p0,p1,p2,p3],level,seed=8098+i*17+j,sky=.155,detail=1.6,
+                          edge=.69 if i>=6 else 1.26)
+                if j%2==0 and 3<=i<=5:
                     self.face([(p0[0]+3,p0[1]-3),(p1[0]-8,p1[1]-4),
                         (p2[0]-3,p2[1]+9),(p3[0]+14,p3[1]+5)],.12,
                         seed=2782+i*18+j,sky=.19,warm=.75,pigment="puddle",detail=.43)
@@ -548,40 +595,26 @@ class Atelier:
         self.vines()
         self.fungi(39,423,8,58)
         self.fungi(15,402,6,14)
+        self.warm_terrace()
         self.lantern(29,232,10,True)
         self.lantern(117,367,32)
         return self.image
 
-    def card(self):
-        """Same neighborhood, an intentionally different wide lookout camera."""
+    def sunset_arch_card(self):
+        """A low viewpoint looking at the free-standing arch against sunset."""
         self.lights=((40,136,39,.68),)
         self.sky_field(True)
         self.floating(76,88,.43,19)
         self.floating(275,64,.27,22)
         self.floating(291,106,.64,27)
-        # Hand-placed flat sprites for each distinctive sky; the site uses
-        # these real compositions rather than a crop of the menu backdrop.
-        if self.mode=="day":
-            self.polygon([(15,38),(30,35),(34,31),(47,31),(54,34),(72,35),(73,38),(52,41),(27,41)],self.p["clouds"][2])
-        if self.mode=="sunset":
-            self.line([(160,100),(177,98),(191,98),(206,99),(226,97),(236,98)],self.p["cardAccent"],2)
-        if self.mode=="twilight":
-            for x,z in ((38,31),(99,21),(262,42)):
-                self.d.point((x,z),fill=self.p["cardAccent"])
-        if self.mode=="night":
-            self.line([(123,28),(126,28),(128,27),(131,27)],self.p["cardAccent"])
-            self.d.point((132,26),fill=self.p["cardAccent"])
+        self.line([(160,100),(177,98),(191,98),(206,99),(226,97),(236,98)],self.p["cardAccent"],2)
         self.polygon([(0,96),(24,89),(50,91),(85,83),(126,93),(154,90),(203,100),(258,96),(320,111),
                       (320,self.h),(0,self.h)],self.hue(120,120,.23,.22))
         self.face([(0,117),(82,107),(160,111),(189,119),(320,109),(320,self.h),(0,self.h)],
                   .31,seed=31,sky=.39,pigment="puddle",edge=.8)
-        if self.mode=="sunset":
-            for i,(x,y,w) in enumerate(((117,130,13),(203,137,16),(216,141,11),(225,149,17))):
-                self.line([(x,y),(x+w*.49,y),(x+w*.7,y+1),(x+w,y+1)],
-                          mix(self.p["puddle"][2],self.p["cardAccent"],.39+i*.08))
-        if self.mode=="day":
-            self.polygon([(0,120),(37,106),(71,111),(122,120),(85,127),(70,127),(48,133),(0,127)],
-                         mix(self.p["leaves"][2],self.p["clouds"][2],.23))
+        for i,(x,y,w) in enumerate(((117,130,13),(203,137,16),(216,141,11),(225,149,17))):
+            self.line([(x,y),(x+w*.49,y),(x+w*.7,y+1),(x+w,y+1)],
+                      mix(self.p["puddle"][2],self.p["cardAccent"],.39+i*.08))
         self.face([(0,129),(60,122),(89,128),(112,144),(168,156),(148,self.h),(0,self.h)],.31,
                   seed=43,sky=.30,edge=.75)
         for i in range(5):
@@ -600,6 +633,138 @@ class Atelier:
             self.plant(x,y,s,850+i*34)
         self.lantern(40,136,8,True)
         return self.image
+
+    def daylight_falls_card(self):
+        """Waterfalls: long cyan-white verticals below a sage floating cliff."""
+        self.lights=()
+        self.sky_field(True)
+        self.floating(33,90,.32,5101)
+        self.floating(287,68,.49,5102)
+        q=self.p
+        self.polygon([(10,119),(74,120),(117,134),(178,139),(219,128),(247,131),
+                      (320,111),(320,180),(0,180)],mix(q["puddle"][1],q["haze"],.41))
+        self.face([(66,57),(84,42),(112,40),(141,31),(174,35),(187,31),(215,41),(249,64),
+                   (243,88),(211,93),(205,113),(186,115),(168,131),(146,116),(119,121),
+                   (96,107),(71,98),(57,77)],.40,seed=6012,sky=.31,detail=1.45,edge=.79)
+        self.face([(62,61),(85,43),(110,40),(142,32),(173,36),(187,31),(214,43),(245,64),
+                   (219,70),(182,62),(151,64),(133,59),(107,69),(90,72),(67,70)],
+                  .59,seed=6011,sky=.48,pigment="leaves",detail=1.6,edge=.85)
+        self.face([(73,72),(108,73),(128,67),(132,77),(105,88),(74,85),(64,78)],
+                  .66,seed=6014,sky=.46,edge=.76)
+        for i,fold in enumerate((
+            [(71,86),(96,87),(117,83),(116,91),(96,96),(76,95)],
+            [(131,73),(150,71),(164,66),(169,73),(150,83),(134,85)],
+            [(188,78),(217,78),(238,74),(240,80),(224,88),(199,92),(186,88)],
+            [(118,99),(145,96),(166,90),(167,98),(156,110),(128,113)],
+        )):
+            self.face(fold,.45+i%2*.085,seed=6066+i,sky=.37,detail=.89,edge=.53)
+        for i,(x,y,w,h) in enumerate(((106,70,19,80),(166,62,31,104),(218,70,13,64))):
+            c=mix(q["puddle"][2],q["cardAccent"],.51)
+            crest=mix(q["clouds"][2],q["cardAccent"],.62)
+            self.polygon([(x,y),(x+w,y),(x+w-1,y+h*.34),(x+w+2,y+h*.63),
+                          (x+w+1,y+h),(x-4,y+h),(x-1,y+h*.67),(x+1,y+h*.30)],c)
+            # Unequal bright streams with no horizontal stroke confused for a bridge.
+            for j in range(4):
+                xx=x+2+j*w*.22
+                self.line([(xx,y+4+j*9),(xx-1,y+h*.48),(xx+1,y+h*.80),(xx-2,y+h-4)],
+                          mix(c,crest,.54+(j%3)*.14),1+(i==1 and j==1))
+            self.line([(x+3,y+1),(x+w*.61,y+1),(x+w*.77,y+2),(x+w-1,y+2)],crest)
+            for k,(dx,dy) in enumerate(((-7,-3),(-4,-7),(3,-5),(9,-8),(15,-4))):
+                tx,ty=x+w*.34+dx,y+h+dy
+                self.d.point((round(tx),round(ty)),fill=mix(c,crest,.56+k*.07))
+            self.face([(x-11,y+h),(x-2,y+h-7),(x+w*.55,y+h-9),(x+w+8,y+h-4),
+                       (x+w+11,y+h+3),(x+w-5,y+h+7),(x+4,y+h+6)],.82,seed=554+i,
+                      sky=.39,pigment="puddle",detail=.73,edge=.8)
+        for i,(x,y,w) in enumerate(((95,157,31),(131,167,23),(152,170,45),(220,144,14),(177,176,34))):
+            self.line([(x,y),(x+w*.66,y),(x+w,y+1)],
+                      mix(q["puddle"][2],q["cardAccent"],.26+i*.055))
+        for i,(x,y,z) in enumerate(((87,46,9),(135,36,8),(149,35,8),(212,42,12),(230,47,10))):
+            self.plant(x,y,z,2401+i)
+        return self.image
+
+    def twilight_ruins_card(self):
+        """Ruin skyline: a cluster of broken walls and narrow pointed piers."""
+        self.lights=()
+        self.sky_field(True)
+        q=self.p
+        self.floating(23,94,.31,1225)
+        self.floating(275,103,.46,1227)
+        self.face([(0,144),(73,136),(104,124),(151,128),(201,117),(258,124),(320,138),(320,180),(0,180)],
+                  .27,seed=8588,sky=.27,detail=.88,edge=.44)
+        self.face([(27,143),(52,135),(65,105),(57,101),(59,91),(68,86),(64,63),
+                   (78,61),(83,77),(94,76),(96,106),(109,104),(116,125),(123,139)],
+                  .43,seed=8551,sky=.28,detail=1.05,edge=.7)
+        self.face([(116,141),(121,123),(132,115),(133,83),(143,79),(145,68),
+                   (155,62),(152,35),(159,35),(161,47),(170,46),(171,71),(178,76),
+                   (175,108),(185,112),(181,130),(198,139)],
+                  .43,seed=8552,sky=.33,detail=1.45,edge=.84)
+        self.face([(187,139),(188,121),(197,109),(196,78),(209,77),(211,61),(227,65),
+                   (229,91),(239,88),(239,116),(256,112),(269,142)],
+                  .48,seed=8553,sky=.40,detail=1.33,edge=.85)
+        self.face([(62,63),(77,61),(80,67),(79,87),(72,86),(72,77),(66,78)],
+                  .59,seed=8559,sky=.47,detail=.77,edge=.72)
+        self.face([(86,89),(106,86),(117,88),(127,84),(143,83),(147,90),(139,96),
+                   (121,94),(108,98),(98,94),(87,97)],.47,
+                  seed=8556,sky=.33,detail=1.03,edge=.72)
+        self.face([(147,68),(153,39),(158,44),(165,64),(162,83),(155,82)],
+                  .59,seed=8554,sky=.47,detail=.78,edge=.88)
+        for j,(x,y,w) in enumerate(((72,105,19),(96,109,26),(136,115,23),(197,96,23),(222,111,19))):
+            self.line([(x,y),(x+w*.58,y-2),(x+w,y-2)],
+                      mix(q["stone"][2],q["cardAccent"],.21+j%2*.09))
+        self.face([(212,65),(225,66),(229,79),(220,80),(221,96),(214,96)],
+                  .57,seed=8555,sky=.44,detail=.69,edge=.81)
+        for i,(x,y,z) in enumerate(((54,139,17),(80,144,14),(113,138,10),(183,138,11),(256,140,12))):
+            self.plant(x,y,z,781+i)
+        for i,(x,y,w) in enumerate(((162,153,34),(119,157,31),(213,158,20),(191,163,40))):
+            self.line([(x,y),(x+w*.4,y),(x+w*.5,y+1),(x+w,y+1)],
+                      mix(q["puddle"][1],q["cardAccent"],.19+i*.04))
+        return self.image
+
+    def night_altar_card(self):
+        """Moonlit planar altar. The inherited mystery lights only its top."""
+        self.lights=()
+        self.sky_field(True)
+        q=self.p
+        self.floating(36,77,.33,2078)
+        self.floating(283,72,.25,2079)
+        self.face([(0,116),(45,108),(86,113),(127,100),(173,107),(224,103),(267,116),(320,111),
+                   (320,180),(0,180)],.23,seed=476,sky=.26,detail=1.21,edge=.57)
+        blue=mix(q["cardAccent"],(164,145,240),.43)
+        deep=mix(q["stone"][0],blue,.21)
+        accent=mix(blue,(230,232,255),.35)
+        self.face([(47,149),(127,132),(199,133),(270,151),(255,167),(165,174),(82,166)],.40,
+                  seed=479,sky=.44,detail=1.21,edge=.87)
+        self.face([(66,143),(119,120),(206,120),(248,140),(238,154),(164,164),(100,156)],.43,
+                  seed=477,sky=.36,detail=1.33,edge=.71)
+        self.face([(100,110),(126,100),(188,101),(222,110),(213,121),(195,124),
+                   (194,137),(132,138),(132,125),(108,123)],.56,
+                  seed=478,sky=.53,detail=1.2,edge=.95)
+        self.face([(133,124),(194,123),(194,133),(134,135)],.43,
+                  seed=481,sky=.42,detail=.92,edge=.58)
+        self.line([(134,138),(192,138),(199,140),(220,140)],deep,2)
+        self.polygon([(108,112),(130,103),(191,104),(213,112),(195,118),(132,119)],deep)
+        self.line([(118,112),(133,107),(189,107),(204,112),(190,116),(135,116),(121,113)],
+                  blue,2)
+        self.line([(136,123),(159,123),(167,122),(191,123)],blue,2)
+        # Raised, readable silhouette: a small diamond break and sparse circling air.
+        self.polygon([(160,71),(177,90),(161,105),(143,90)],mix(deep,blue,.47))
+        self.line([(160,73),(175,90),(161,104),(146,90),(160,73)],accent,2)
+        self.line([(160,83),(168,91),(161,96),(154,90),(160,83)],accent,2)
+        for x,y in ((120,91),(128,84),(143,73),(181,73),(194,89),(204,102)):
+            self.d.point((x,y),fill=blue)
+        for i,(x,y,z) in enumerate(((5,127,11),(26,136,18),(43,132,11),(275,128,14),(308,123,20))):
+            self.plant(x,y,z,5988+i)
+        return self.image
+
+    def card(self):
+        """Four site illustrations, each with a distinct subject and silhouette."""
+        views={
+            "day": self.daylight_falls_card,
+            "sunset": self.sunset_arch_card,
+            "twilight": self.twilight_ruins_card,
+            "night": self.night_altar_card,
+        }
+        return views[self.mode]()
 
 
 def export(mode, dest):

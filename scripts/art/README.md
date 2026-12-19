@@ -15,8 +15,9 @@ Run `python scripts/art/paint_settings_stage.py` with Python 3 and Pillow
 plates and four independent 320 × 180 card compositions as lossless WebP at
 `public/art/settings-stage/`. Add a mode positional argument to rebuild only
 that theme, or `--output PATH` to compare outside the worktree. Set the
-palette and distinct sky cues in `stage-profiles/`. Both viewpoints share
-architecture/lighting vocabulary but thumbnails are not crops of the modal.
+palette and distinct sky cues in `stage-profiles/`. The stage keeps one camera. Each thumbnail has its own composition:
+daylight waterfalls, sunset arch, twilight ruins, and a moonlit altar.
+They share architectural/palette vocabulary but never crop the stage.
 
 The stage contains no UI, decoration perimeter, text, source screenshots or
 external assets. Its quiet center, lower-left lamp and camera-facing arch
