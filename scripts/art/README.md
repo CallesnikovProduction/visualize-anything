@@ -7,3 +7,21 @@ Four authored palette plates give the same space different light: sage/blue dayl
 Art-direction approach adapted from [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop/blob/main/skills/unslop/SKILL.md), CC BY 4.0. The artwork and generator are original to this project.
 
 To regenerate, run `python scripts/art/paint_atmospheres.py` from the repository with Pillow (checked with 13.0.0). A mood name (`day`, `sunset`, `twilight`, or `night`) limits generation to one PNG. Assets are checked in; Python/Pillow are not needed at run time.
+
+## Settings stage and separate vistas
+
+Run `python scripts/art/paint_settings_stage.py` with Python 3 and Pillow
+(tested with Pillow 13.0.0). The script produces four 704 × 452 pixel scene
+plates and four independent 320 × 180 card compositions as lossless WebP at
+`public/art/settings-stage/`. Add a mode positional argument to rebuild only
+that theme, or `--output PATH` to compare outside the worktree. Set the
+palette and distinct sky cues in `stage-profiles/`. Both viewpoints share
+architecture/lighting vocabulary but thumbnails are not crops of the modal.
+
+The stage contains no UI, decoration perimeter, text, source screenshots or
+external assets. Its quiet center, lower-left lamp and camera-facing arch
+are deliberately keyed to dialog layout while remaining a continuous
+environment behind the separately authored surfaces. Pixel geometry, lighting
+and artwork are authored in the painter. The palette sources are hand-tuned.
+Design method draws on [Unslop](https://github.com/heydamir/unslop) by
+Damir Sokolovsky (CC BY 4.0); no third-party art or script is included.
