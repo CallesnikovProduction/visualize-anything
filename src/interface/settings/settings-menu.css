@@ -249,16 +249,26 @@
   color:var(--phase-ink);
   box-shadow:0 2px #100e1e;
 }
-.settings-look img {
+/* The same scene file provides two compositions: a wide panel and this right-arch crop. */
+.settings-look-frame {
+  position:relative;
   display:block;
+  overflow:hidden;
   width:100%;
-  height:auto;
   aspect-ratio:16 / 9;
-  object-fit:cover;
-  image-rendering:pixelated;
   background:rgb(var(--phase-slate));
 }
-.settings-look > span {
+.settings-look img {
+  position:absolute;
+  top:-22%;
+  right:0;
+  display:block;
+  width:244%;
+  height:auto;
+  max-width:none;
+  image-rendering:pixelated;
+}
+.settings-look-caption {
   display:flex;
   justify-content:center;
   align-items:center;
@@ -268,7 +278,7 @@
   font:680 clamp(.77rem,1.34vw,.94rem)/1 var(--serif);
   white-space:nowrap;
 }
-.settings-look > span svg { inline-size:12px;block-size:12px;color:currentColor; }
+.settings-look-caption svg { inline-size:12px;block-size:12px;color:currentColor; }
 .settings-look[aria-pressed="true"] {
   border-color:var(--phase-ink);
   background:linear-gradient(rgb(var(--phase-slate)),rgb(var(--phase-rgb) / .38)),#211b32;

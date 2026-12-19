@@ -13,6 +13,12 @@ async function verifyTheme(page,dialog,mood){
   await expect(page.locator('#atmosphere')).toHaveValue(mood)
   await expect.poll(async()=>(await state(page)).atmosphere).toBe(mood)
   const original=await chosen.locator('img').getAttribute('src')
+  const thumbnail=await chosen.locator('.settings-look-frame').evaluate(frame=>{
+    const image=frame.querySelector('img').getBoundingClientRect()
+    const box=frame.getBoundingClientRect()
+    return getComputedStyle(frame).overflow==='hidden'&&image.width>2*box.width&&Math.abs(image.right-box.right)<1
+  })
+  expect(thumbnail).toBe(true)
   const scene=dialog.locator('.settings-scene')
   await expect(scene).toHaveAttribute('src',original)
   await expect(scene).toHaveAttribute('aria-hidden','true')
