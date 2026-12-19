@@ -68,16 +68,16 @@ export class SettingsMenu {
     }
   }
 
-  /** The one authoritative atmosphere also selects the shared decorative print. */
+  /** The active atmosphere selects both the card and its separate scenic composition. */
   syncAtmosphere():void {
     const mood=this.#select.value
     const active=this.#looks.find(card=>card.dataset.settingsMood===mood)
     for(const card of this.#looks) card.setAttribute('aria-pressed',String(card===active))
     if(!isAtmosphereMode(mood)||!active) return
     this.#panel.dataset.settingsTheme=mood
-    const artwork=active.querySelector('img')?.getAttribute('src')
-    // Reuse the active card's local asset and avoid restarting a pending image decode.
-    if(artwork&&this.#scene.getAttribute('src')!==artwork) this.#scene.setAttribute('src',artwork)
+    const phase=mood==='daylight'?'day':mood
+    const artwork=`./art/atmosphere/${phase}.png`
+    if(this.#scene.getAttribute('src')!==artwork) this.#scene.setAttribute('src',artwork)
   }
 
   focus():void {
