@@ -1,10 +1,30 @@
 import { expect,test } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 
 const snapshot=page=>page.evaluate(()=>window.__visualizeQA.snapshot().cityProjection)
 const screenshot=(page,name,info)=>page.screenshot({path:info.outputPath(name),animations:'disabled'})
 const worldFrame=page=>page.evaluate(()=>window.__visualizeQA.capture('city',24,true))
 const writeFrame=(frame,path)=>writeFile(path,Buffer.from(frame.split(',')[1],'base64'))
+const digest=frame=>createHash('sha256').update(frame).digest('hex')
+const altarDifference=(page,frames)=>page.evaluate(async sources=>{
+  const data=await Promise.all(sources.map(async source=>{
+    const image=new Image()
+    image.src=source
+    await image.decode()
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true})
+    canvas.width=image.width; canvas.height=image.height
+    ctx.drawImage(image,0,0)
+    return ctx.getImageData(Math.round(image.width*.41),Math.round(image.height*.346),Math.round(image.width*.136),Math.round(image.height*.228)).data
+  }))
+  const baseline=data[0]
+  return data.slice(1).map(next=>{
+    let total=0
+    for(let i=0;i<baseline.length;i++) if(i%4!==3) total+=Math.abs(next[i]-baseline[i])
+    return total/(baseline.length*.75)
+  })
+},frames)
+
 const studio=page=>page.locator('#city-studio-panel')
 const lotSelect=page=>page.locator('#city-lot-select')
 async function settings(page){
@@ -75,7 +95,7 @@ test('studio draft and publication are distinct; approved pixels reach the exist
   expect(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)).toBe(1)
   expect(persisted.published).toBeNull()
   expect(await snapshot(page)).toEqual(original)
-  expect(await worldFrame(page)).toBe(before)
+  expect(digest(await worldFrame(page))).toBe(digest(before))
   await page.locator('#city-studio-publish').click()
   await expect.poll(()=>snapshot(page)).not.toEqual(original)
   const approved=await snapshot(page)
@@ -84,7 +104,7 @@ test('studio draft and publication are distinct; approved pixels reach the exist
   await info.attach('altar-geometry',{body:JSON.stringify({before:original,after:approved}),contentType:'application/json'})
   const after=await worldFrame(page)
   expect(after).toMatch(/^data:image\/png;base64,/)
-  expect(after).not.toBe(before)
+  expect(digest(after)).not.toBe(digest(before))
   await writeFrame(after,info.outputPath('neon-altar-published.png'))
   if(!await studio(page).isVisible()){
     if(!await page.locator('#settings-city-studio').isVisible()) await settings(page)
@@ -100,7 +120,13 @@ test('studio draft and publication are distinct; approved pixels reach the exist
   await expect(page.locator('#enter')).toBeEnabled({timeout:60_000})
   await settings(page)
   expect(await snapshot(page)).toEqual(approved)
-  expect(await worldFrame(page)).toBe(after)
+  const reloaded=await worldFrame(page)
+  // Surrounding light can still be settling on the first frame after reload.
+  // Check real pixels on the city as well as exact live instance count/matrix/colors.
+  const [unpublishedContrast, reloadContrast]=await altarDifference(page,[after,before,reloaded])
+  expect(unpublishedContrast).toBeGreaterThan(20)
+  expect(reloadContrast).toBeLessThan(unpublishedContrast*.15)
+  await info.attach('altar-pixel-continuity',{body:JSON.stringify({unpublishedContrast,reloadContrast}),contentType:'application/json'})
   await openStudio(page)
   await lotSelect(page).selectOption(unpublished)
   await expect(lotSelect(page)).toHaveValue(unpublished)
