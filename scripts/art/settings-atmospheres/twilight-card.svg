@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180" shape-rendering="crispEdges">
+<title>Twilight — the broken watch</title>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#292658"/><stop offset=".56" stop-color="#796398"/><stop offset="1" stop-color="#ba799c"/></linearGradient></defs>
+<rect width="320" height="180" fill="url(#sky)"/>
+<path fill="#4c3d78" d="M0 17h46v8h29l20-7h27l19-5h33v9h22l21 11 31-2 28-13h31l13 7v21h-33l-17 7-46-5-26 9-35-9-34 5-31-8-18 3-45-7H0z"/>
+<path fill="#665184" d="M5 30l34-4 15 7 25 4 13-6 24-4 16 5 35-9 17 3 17 13-26 5-25-5-24 6-32-5-27 11-39-7H0zm195 42 43-12 24-14 27 4 26-5v24l-21 7-33 2-42 13-35 1z"/>
+<path fill="#bc81aa" d="M102 94l45-9 62-3 34-12 32 2 45-14v15l-37 15-28-3-34 12-39-2-44 4zM155 111l68-7 40-11 57 3v14l-60-5-42 13z"/>
+<path fill="#6a638b" d="M0 118l49-7 20 6 40 1 20 6 48-9 20 4 29-9 25 6 27-2 42 8v58H0z"/>
+<path fill="#4d4779" d="M0 133l35-6 26 3 43 5 40-2 36-12 36 9 58-9 46 13v46H0z"/>
+<path fill="#232947" d="M0 149l22-3 19-8 20 4 16-11 25-4 20-12 26 3 14-8 17 3 35-9 24 11 29 3 16 11 25 3 12 6v42H0z"/>
+<!-- Oblique silhouettes, separate broken walls and a deeply eroded tower. -->
+<path fill="#232644" d="M94 135V79h7V62h8V50h11v6h11v-9h9v7h12v8h7v27h-5v34l15 5v13zM167 124V76l11-11 12 5 10-12 14 1 7 8 12 1v8l-11 7-7-11-11 3-6 12-11 5v39zM224 130V98h6v-9h12v-6h13v10h8v11h7v26z"/>
+<path fill="#5c536d" d="M102 80V66h8V54h8v14h9v-8h7l4-9 8 5v11l7 4-2 15h-7l-11-7h-13v32h-12V91zM105 119h9l4-9h10l6 7 17 2 4 9h-49zM174 83l8-12 8 5 11-14h12l6 6-10 3-8 8-10 2-6 8-4 26-7 5zm55 20 9-11 5 1 11-7v9l7 4 2 6-17 4z"/>
+<path fill="#a37ca0" d="M111 54h6v3h-6zm26-3h6v3h-6zm37 30 7-9 5 1-7 9zm19-7 8-12h12v3l-10 1-6 8zm49 18 9-6h4l-9 8z"/>
+<path fill="#1a243c" d="M20 173v-15l40-15 28 6 19-5 29 5 29-7 29 5 36-7 29 9 29 5 32-7v33H0v-5z"/>
+<path fill="#4f4e70" d="M31 170l28-11 24 2 22-8 21 4 29-6 20 4 18-2 31-9 10 4-30 13-26-1-23 6-36-2-28 8-26-3-18 6z"/>
+<path fill="#b78fac" d="M58 163l14-3 11 2-3 3-22 2zm87-7 11-4 14 3-7 3zm49-1 22-8 11-1-10 5-15 5z"/>
+<path fill="#513250" d="M50 148h5v-8h3v-5h6v7h3v6h7v4H49z"/><path fill="#e4ad83" d="M58 140h7v8h-7z"/>
+</svg>

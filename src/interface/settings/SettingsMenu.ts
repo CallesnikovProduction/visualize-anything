@@ -79,6 +79,8 @@ export class SettingsMenu {
     this.#scene.show(mood)
   }
 
+  setVisible(visible:boolean):void { this.#scene.setVisible(visible) }
+
   focus():void {
     this.#nav.find(button=>button.dataset.settingsSection===this.#section)?.focus({preventScroll:true})
   }

@@ -185,7 +185,9 @@ export class ExplorerHud {
     this.#app.dataset.panel = this.#panel
     this.#app.dataset.locked = String(this.#pointerLocked)
     this.#entry.hidden = this.#panel !== 'entry'
-    this.#settings.hidden = this.#panel !== 'settings'
+    const settingsVisible = this.#panel === 'settings'
+    this.#settings.hidden = !settingsVisible
+    this.#settingsMenu.setVisible(settingsVisible)
     this.#city.hidden = this.#panel !== 'city'
     this.#entry.inert = this.#isEntering
     const modal = this.#panel === 'settings' || this.#panel === 'city' || this.#panel === 'city-studio' || this.#panel === 'map'

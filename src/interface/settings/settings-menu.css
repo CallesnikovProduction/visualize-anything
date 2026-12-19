@@ -86,7 +86,7 @@
   image-rendering:pixelated;
   pointer-events:none;
 }
-/* Sunset slice: three registered static plates, composited behind the
+/* Atmosphere art: three registered static plates, composited behind the
    untouched controls. Remain on the proved fallback until all planes decode. */
 .settings-scenic-planes {
   display:none;

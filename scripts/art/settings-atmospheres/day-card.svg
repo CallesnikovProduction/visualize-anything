@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180" shape-rendering="crispEdges">
+<title>Day — hanging falls</title>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#3b89c0"/><stop offset="1" stop-color="#c0e9e5"/></linearGradient></defs>
+<rect width="320" height="180" fill="url(#sky)"/>
+<path fill="#a0d6e0" d="M0 45h19v-9h17v-8h32v6h14v10h21v10H0zm212-5h17v-8h19v-7h29v6h17v7h26v19H206zM19 116l28-15 21 4 17 12 29-2 9 14H0v-7zm217 5 27-7 18-11 19 4 20 11v28H208z"/>
+<path fill="#ecf6dc" d="M4 47h22v-8h14v-7h24v8h15v8h16v5H4zm220 3 13-12h18v-7h25v8h20v9h20v8h-90z"/>
+<path fill="#699b9f" d="M0 148l17-5 7-14 24-2 20-11 26 3 34 15 43-6 28 6 45-9 25 7 29-4 22 11v41H0z"/>
+<path fill="#a8dce0" d="M0 166l25-4 20-7 41-3 25 3 32-4 31 6 19-3 39 7 23-4 43 2 22 6v15H0z"/>
+<path fill="#4d6966" d="M69 68l15-18 32-8 43-12 53 5 17 8 20 10 20 12-9 24-15 7-24 18-13 22-24 11-21-5-17 5-27-12-15-21-28-13-13-14z"/>
+<path fill="#746e57" d="M80 75l18 4 10 22 30 2 20-6 23 1 21-5 39-4 12-9-12 19-21 15-12 20-17 9-23-4-19 5-25-11-14-20-27-13z"/>
+<path fill="#477e51" d="M70 67l22-18 30-7 38-13 40 2 22 7 27 14 23 12-8 11-26 10-25-1-23 9-34-3-18 6-28-5-24-13z"/>
+<path fill="#8ea955" d="M83 63l17-11 37-6 29-11 31 4 18 4 8 8 20 2 13 12-30 7-20 4-14 8-30-5-21 10-28-5-27-9z"/>
+<path fill="#c8c583" d="M91 62l18-7 30-1 29-13 32 6-6 8-21 1-14 11-35 4-12 5-15-6z"/>
+<path fill="#415d58" d="M101 58V49h6v-9h9v-7h22v-5h23v26h-10V43h-17v7h-9v9zM192 53V39h6V34h10v20l12 8h-18z"/>
+<path fill="#d5d1a3" d="M107 47h9v-9h24v-5h17v4h-15v6h-22v7h-13zm91-9h8v15h-4z"/>
+<path fill="#3b777c" d="M143 68l17-4 22 0 25-6 16 5-23 9-11 10-32-2-13 9-23-4z"/>
+<path fill="#6ad6e6" d="M124 82l19 3v14h-2v24h-5v29h-12v-24h3v-26h-3zm50-3 24-5 15 2v22h-5v29h-8v29h-21v-21h5v-25h-4V93h-6zm64 3 10-4v25h-3v25h-8v-15h2v-17h-1z"/>
+<path fill="#c7f8f3" d="M127 89h5v24h-3v23h-3zm54-4 8-3v18h-3v25h-6v24h-2v-33h3zM202 81h4v27h-5v31h-4v-25h3z"/>
+<path fill="#f2fff1" d="M128 87h7v2h-7zm53-4 10-3v4l-10 2zm-58 67h16v4h-16zm47 6h35v4h-35zm56-29h24v3h-24z"/>
+<path fill="#d8f5ef" opacity=".72" d="M0 162l32 4 42-3 28-7 20 1 18 6 44 2 27-8 25 2 35 8 49-2v15H0z"/>
+<path fill="#3c7763" d="M0 145l13-8 18 3 7 12-14 7-24-2zm276 8 9-7 10-1 8-10 17-3v26l-21 3z"/>
+</svg>
