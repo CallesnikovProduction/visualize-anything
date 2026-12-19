@@ -55,7 +55,6 @@ export class ExplorerApplication {
   #qaHold = false
   #frame = 0
   #lastTime: number | undefined
-  #lastUnlock = -1000
   #elapsed = 0
   #played = false
   #ready = false
@@ -126,8 +125,7 @@ export class ExplorerApplication {
         } else {
           this.#entryTransition.cancel()
           this.#hud.entering(false)
-          this.#lastUnlock = performance.now()
-          if (this.#hud.panel !== 'city' && this.#hud.panel !== 'map' && this.#hud.panel !== 'agents' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
+          if (this.#hud.panel !== 'city' && this.#hud.panel !== 'map' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
         }
       },
       () => this.inspect(),
@@ -145,8 +143,11 @@ export class ExplorerApplication {
       onQuality: quality => this.setQuality(quality),
       onHudHidden: hidden => this.setHudHidden(hidden),
     })
+    this.#hud.viewport.addEventListener('click', () => {
+      if (this.#played && this.#hud.panel === 'none' && !this.#input.active()) this.capture()
+    }, { signal: this.#abort.signal })
     this.#hud.viewport.addEventListener('pointerlockerror', () => {
-      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
+      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
       this.#hud.error('Курсор не захвачен. Попробуй ещё раз в браузере с мышью и клавиатурой.')
     }, { signal: this.#abort.signal })
     window.addEventListener('keydown', e => {
@@ -173,11 +174,18 @@ export class ExplorerApplication {
       if (e.key !== 'Escape') return
       if (this.#hud.panel === 'map') { e.preventDefault(); this.closeMap() }
       else if (this.#hud.panel === 'city-studio') { e.preventDefault(); this.#hud.backFromCityStudio() }
-      else if (this.#hud.panel === 'agents') { e.preventDefault(); this.#hud.backFromAgents() }
       else if (this.#hud.panel === 'city') this.capture()
       else if (this.#hud.panel === 'settings') {
-        if (!this.#played || performance.now() - this.#lastUnlock > 180) this.resumeSettings()
-      } else if (this.#played || this.#hud.panel === 'entry') this.showSettings()
+        e.preventDefault()
+        // Native Escape releases pointer lock. Closing a dialog must not depend
+        // on the browser allowing an immediate re-lock from that same key.
+        if (this.#played) {
+          this.#hud.show('none')
+          this.#hud.focusWorld()
+        } else this.#hud.backToEntry()
+      } else if (this.#played || this.#hud.panel === 'entry') {
+        this.showSettings()
+      }
     }, { signal: this.#abort.signal })
     this.setAtmosphere(this.#preferences.atmosphere)
     this.setQuality(this.#preferences.quality)
@@ -187,10 +195,10 @@ export class ExplorerApplication {
   }
 
   capture(): void {
-    if (!this.#ready || this.#entryTransition.active || this.#hud.panel === 'agents' || this.#hud.panel === 'city-studio') return
+    if (!this.#ready || this.#entryTransition.active || this.#hud.panel === 'city-studio') return
     this.#hud.error('')
     void this.#input.capture().catch(() => {
-      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
+      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'city-studio') this.#hud.show(this.#played ? 'settings' : 'entry')
       const action = this.#hud.panel === 'city' ? '«Вернуться к столу»' : this.#played ? '«Вернуться в мир»' : '«Войти в мир»'
       this.#hud.error('Курсор не захвачен. Повтори действие ' + action + ' в браузере с мышью.')
     })
@@ -215,8 +223,9 @@ export class ExplorerApplication {
   persist(): void { this.#preferenceStore.save(this.#preferences) }
 
   showSettings(trigger?: HTMLElement): void {
-    this.#input.release()
     this.#hud.settings(trigger)
+    this.#input.clear()
+    this.#input.release()
   }
 
   private setHudHidden(hidden:boolean):void {

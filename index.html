@@ -35,6 +35,27 @@
     </symbol>
     <symbol id="icon-sunset" viewBox="0 0 20 20"><path fill="currentColor" d="M1 15h18v2H1zm2 3h14v1H3zm3-7h2V8h4v3h2v3H6zm3-7h2v2H9zm6 3h2v2h-2zM3 7h2v2H3z"/></symbol>
     <symbol id="icon-stars" viewBox="0 0 20 20"><path fill="currentColor" d="M8 1h2v5h5v2h-5v5H8V8H3V6h5zm7 10h2v3h3v2h-3v3h-2v-3h-3v-2h3zM3 14h2v2H3z"/></symbol>
+    <symbol id="icon-hud-map" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M1 4h3V3h5v1h3V3h3v10h-3v1H7v-1H4v1H1zm2 1v7h2v-1h2v1h4v-1h2V5h-1v1H9V5H5v1H3z" fill-rule="evenodd"/>
+      <path fill="currentColor" opacity=".52" d="M5 6h1v5H5zm5 0h1v5h-1z"/>
+      <path fill="currentColor" d="M7 7h2v1h1v1H9v1H7V9H6V8h1z"/>
+    </symbol>
+    <symbol id="icon-hud-controls" viewBox="0 0 16 16">
+      <path fill="currentColor" opacity=".52" d="M1 4h14v1H1zm0 4h14v1H1zm0 4h14v1H1z"/>
+      <path fill="currentColor" d="M5 3h3v3H5zm5 4h3v3h-3zM3 11h3v3H3z"/>
+    </symbol>
+    <symbol id="icon-hud-day" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M7 1h2v2H7zm0 12h2v2H7zM1 7h2v2H1zm12 0h2v2h-2zM3 3h2v2H3zm8 0h2v2h-2zm0 8h2v2h-2zm-8 0h2v2H3zm3-6h4v1h1v4h-1v1H6v-1H5V6h1z"/>
+    </symbol>
+    <symbol id="icon-hud-sunset" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M7 2h2v2H7zM3 5h2v2H3zm8 0h2v2h-2zM6 6h4v1h1v3H5V7h1zm-5 5h14v1H1zm3 2h8v1H4z"/>
+    </symbol>
+    <symbol id="icon-hud-twilight" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M7 2h3v1H8v2H7v3h1v2h2v1h3v1h-2v1H6v-1H4v-2H3V6h1V4h2V3h1zm5 2h1v2h2v1h-2v2h-1V7h-2V6h2z"/>
+    </symbol>
+    <symbol id="icon-hud-night" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M6 1h2v3h3v2H8v3H6V6H3V4h3zm6 8h1v2h2v1h-2v2h-1v-2h-2v-1h2zM2 11h2v2H2z"/>
+    </symbol>
     <symbol id="icon-arrow" viewBox="0 0 25 16">
       <path fill="currentColor" d="M1 7h17V5h-2V3h-2V1h3v2h2v2h2v2h3v2h-3v2h-2v2h-2v2h-3v-2h2v-2h2V9H1z"/>
     </symbol>
@@ -46,14 +67,21 @@
         <div><span>VISUALIZE <strong>ANYTHING</strong></span><small>Пространственная лаборатория</small></div>
       </div>
       <div class="compass" aria-label="Азимут"><span class="compass-shaft" aria-hidden="true"></span><span id="heading">N · 000°</span></div>
-      <button id="settings" class="quiet top-settings" type="button" aria-label="Настройки" aria-controls="settings-panel">
-        <svg aria-hidden="true"><use href="#icon-gear"/></svg><span>Настройки</span><kbd aria-hidden="true">Esc</kbd>
+      <button id="settings" class="world-instrument world-settings" type="button" aria-label="Настройки" aria-keyshortcuts="Escape" aria-controls="settings-panel">
+        <svg class="world-hud-glyph" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-hud-controls"/></svg>
+        <span class="world-settings-text">Настройки</span>
+        <kbd aria-hidden="true">Esc</kbd>
       </button>
     </header>
     <span class="reticle" aria-hidden="true"></span>
     <div id="context" class="context" hidden></div>
     <footer class="statusbar">
-      <div class="location"><small>Локация</small><strong id="region">Прибытие</strong></div>
+      <div id="world-location" class="world-instrument world-location">
+        <span class="world-map-stamp" aria-hidden="true">
+          <svg class="world-hud-glyph" viewBox="0 0 16 16"><use href="#icon-hud-map"/></svg>
+        </span>
+        <div class="world-location-copy"><small>Локация</small><strong id="region">Прибытие</strong></div>
+      </div>
       <ul class="keys" aria-label="Управление">
         <li><kbd>W A S D</kbd><span>движение</span></li>
         <li><kbd>Space</kbd><span>прыжок</span></li>
@@ -62,12 +90,15 @@
         <li class="hud-key"><kbd>H</kbd><span>HUD</span></li>
         <li><kbd>Esc</kbd><span>меню</span></li>
       </ul>
-      <button id="world-mode" class="pill mode-toggle" type="button" aria-label="Время суток: Сумерки" aria-controls="viewport">
-        <svg class="mode-moon" aria-hidden="true"><use href="#icon-moon"/></svg>
-        <svg class="mode-sun" aria-hidden="true"><use href="#icon-sun"/></svg>
-        <svg class="mode-sunset" aria-hidden="true"><use href="#icon-sunset"/></svg>
-        <svg class="mode-night" aria-hidden="true"><use href="#icon-stars"/></svg>
+      <button id="world-mode" class="world-instrument world-atmosphere" type="button" aria-label="Время суток: Сумерки" aria-controls="viewport">
+        <span class="world-mode-dial" aria-hidden="true">
+          <svg class="world-hud-glyph" data-hud-mood="daylight" viewBox="0 0 16 16"><use href="#icon-hud-day"/></svg>
+          <svg class="world-hud-glyph" data-hud-mood="sunset" viewBox="0 0 16 16"><use href="#icon-hud-sunset"/></svg>
+          <svg class="world-hud-glyph" data-hud-mood="twilight" viewBox="0 0 16 16"><use href="#icon-hud-twilight"/></svg>
+          <svg class="world-hud-glyph" data-hud-mood="night" viewBox="0 0 16 16"><use href="#icon-hud-night"/></svg>
+        </span>
         <span id="world-mode-label">Сумерки</span>
+        <svg class="world-mode-cycle" viewBox="0 0 8 12" aria-hidden="true"><path fill="currentColor" d="M1 3h2V1h2v2h2v2H1zm0 4h6v2H5v2H3V9H1z"/></svg>
       </button>
     </footer>
   </div>
@@ -91,114 +122,79 @@
       <p id="entry-status" class="feedback" role="status"></p>
     </div>
   </section>
-  <section id="settings-panel" class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
-    <div class="panel-card secondary">
-      <p class="eyebrow">ПРОСТРАНСТВЕННАЯ ЛАБОРАТОРИЯ</p>
-      <h2 id="settings-title">Настройки</h2>
-      <label for="atmosphere">Атмосфера</label>
-      <select id="atmosphere"><option value="daylight">Дневной свет</option><option value="sunset">Закат</option><option value="twilight">Сумерки</option><option value="night">Ночь</option></select>
-      <label for="quality">Графика</label>
-      <select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select>
-      <label class="map-setting-row hud-mode" for="hide-hud"><span>Скрывать HUD в мире <kbd>H</kbd></span><input id="hide-hud" type="checkbox"></label>
-      <div id="minimap-preferences"></div>
-      <button id="settings-city-studio" class="agent-launch quiet" type="button" aria-controls="city-studio-panel">Мастерская города <span aria-hidden="true">↗</span></button>
-      <button id="settings-agents" class="agent-launch quiet" type="button" aria-controls="agents-panel">Голограммы агентов <span aria-hidden="true">↗</span></button>
-      <button id="resume" class="primary" type="button" disabled>
-        <span id="resume-label">Назад к входу</span>
-        <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
-      </button>
-      <p class="feedback" id="settings-status" role="status"></p>
+  <section id="settings-panel" class="dialog settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="panel-card pixel-modal-card settings-card">
+      <span class="settings-aura" aria-hidden="true"></span>
+      <i class="pixel-modal-corner nw" aria-hidden="true"></i><i class="pixel-modal-corner ne" aria-hidden="true"></i><i class="pixel-modal-corner sw" aria-hidden="true"></i><i class="pixel-modal-corner se" aria-hidden="true"></i>
+      <header class="settings-heading">
+        <p class="eyebrow"><span class="settings-rune" aria-hidden="true"></span> Пространственная лаборатория</p>
+        <h2 id="settings-title">Настройки</h2>
+      </header>
+      <div class="settings-layout">
+        <nav class="settings-menu" aria-label="Разделы настроек">
+          <button type="button" id="settings-nav-general" class="settings-nav-key" data-settings-section="general" aria-controls="settings-content" aria-pressed="true"><svg aria-hidden="true"><use href="#icon-gear"/></svg><span>Общие</span></button>
+          <button type="button" class="settings-nav-key" data-settings-section="graphics" aria-controls="settings-content" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 2h16v2h2v10h-2v2h-7v2h5v2H4v-2h5v-2H2v-2H0V4h2zm0 3v8h16V5z" fill-rule="evenodd"/></svg><span>Графика</span></button>
+          <button type="button" class="settings-nav-key" data-settings-section="controls" aria-controls="settings-content" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M1 3h5V1h4v2h9v2h-9v2H6V5H1zm0 6h12V7h4v2h2v2h-2v2h-4v-2H1zm0 6h4v-2h4v2h10v2H9v2H5v-2H1z"/></svg><span>Управление</span></button>
+          <button type="button" class="settings-nav-key" data-settings-section="minimap" aria-controls="settings-content" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M9 0h2v3h3v2h3v4h3v2h-3v3h-2v3h-4v3H9v-3H6v-2H3v-4H0V9h3V6h2V3h4zm0 5H6v2H5v6h2v2h6v-2h2V7h-2V5zm0 3h2v1h1v2h-1v1H9v-1H8V9h1z" fill-rule="evenodd"/></svg><span>Миникарта</span></button>
+          <button id="settings-city-studio" class="settings-nav-key settings-nav-route" type="button" aria-controls="city-studio-panel"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M0 18h20v2H0zm2-2V8h4v8zm5 0V2h6v14zm7 0V7h4v9zM9 4v2h2V4zm0 4v2h2V8z" fill-rule="evenodd"/></svg><span>Мастерская города</span><b aria-hidden="true">›</b></button>
+        </nav>
+        <div id="settings-content" class="settings-content" role="region" aria-labelledby="settings-section-title">
+          <h3 id="settings-section-title">Общие</h3>
+          <section id="settings-atmosphere" aria-labelledby="settings-atmosphere-title">
+            <h4 id="settings-atmosphere-title">Атмосфера</h4>
+            <select id="atmosphere" hidden aria-hidden="true" tabindex="-1"><option value="daylight">Дневной свет</option><option value="sunset">Закат</option><option value="twilight">Сумерки</option><option value="night">Ночь</option></select>
+            <div class="settings-looks" role="group" aria-labelledby="settings-atmosphere-title">
+              <button type="button" class="settings-look" data-settings-mood="daylight" aria-pressed="false"><img src="./art/atmosphere/day.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-sun"/></svg> День</span></button>
+              <button type="button" class="settings-look" data-settings-mood="sunset" aria-pressed="false"><img src="./art/atmosphere/sunset.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-sunset"/></svg> Закат</span></button>
+              <button type="button" class="settings-look" data-settings-mood="twilight" aria-pressed="true"><img src="./art/atmosphere/twilight.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-moon"/></svg> Сумерки</span></button>
+              <button type="button" class="settings-look" data-settings-mood="night" aria-pressed="false"><img src="./art/atmosphere/night.png" alt="" width="384" height="216" decoding="async"><span><svg aria-hidden="true"><use href="#icon-stars"/></svg> Ночь</span></button>
+            </div>
+          </section>
+          <div id="settings-graphics-controls" class="settings-graphics-controls">
+            <label class="settings-field" for="quality"><span>Качество графики</span><select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select></label>
+            <label class="settings-field settings-switch-row" for="hide-hud"><span>Скрывать HUD в мире <kbd>H</kbd></span><input id="hide-hud" class="settings-switch-input" type="checkbox"><span class="settings-switch" aria-hidden="true"></span></label>
+          </div>
+          <section id="settings-controls" aria-label="Клавиши управления" hidden>
+            <dl class="settings-key-guide">
+              <div><dt>Движение</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+              <div><dt>Прыжок</dt><dd><kbd>Space</kbd></dd></div>
+              <div><dt>Присесть</dt><dd><kbd>Ctrl</kbd></dd></div>
+              <div><dt>Открыть объект</dt><dd><kbd>ЛКМ</kbd></dd></div>
+              <div><dt>Карта</dt><dd><kbd>M</kbd></dd></div>
+              <div><dt>Показать / скрыть HUD</dt><dd><kbd>H</kbd></dd></div>
+              <div><dt>Настройки или возврат</dt><dd><kbd>Esc</kbd></dd></div>
+            </dl>
+          </section>
+          <section id="settings-minimap" aria-label="Параметры миникарты" hidden>
+            <div id="minimap-preferences"></div>
+          </section>
+        </div>
+      </div>
+      <footer class="settings-footer">
+        <p class="feedback" id="settings-status" role="status"></p>
+        <button id="resume" class="primary" type="button" disabled>
+          <svg class="settings-return-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1h8v2h2v14h-2v2H9v-2h8V3H9zM8 5h2v2h2v2h2v2h-2v2h-2v2H8v-2h2v-2H1V9h9V7H8z"/></svg>
+          <span id="resume-label">Назад к входу</span>
+          <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
+        </button>
+      </footer>
     </div>
   </section>
-  <section id="city-panel" class="dialog" role="dialog" aria-modal="true" aria-labelledby="city-title" hidden>
-    <div class="panel-card secondary">
+  <section id="city-panel" class="dialog settings-overlay" role="dialog" aria-modal="true" aria-labelledby="city-title" hidden>
+    <div class="panel-card pixel-modal-card compact-city-card">
+      <i class="pixel-modal-corner nw" aria-hidden="true"></i><i class="pixel-modal-corner ne" aria-hidden="true"></i><i class="pixel-modal-corner sw" aria-hidden="true"></i><i class="pixel-modal-corner se" aria-hidden="true"></i>
       <p id="city-collection" class="eyebrow">AI CITY SANCTUARY · ДЕМОНСТРАЦИЯ</p>
       <h2 id="city-title">Голографический город</h2>
-      <p id="city-source">Обойди вокруг стола: здания и дуги связей стоят в трёхмерном пространстве. Город демонстрационный, он не подключён к живым агентам.</p>
+      <p id="city-source">На алтаре показан демонстрационный город до первой публикации из мастерской.</p>
       <label for="city-node" id="city-node-label">Элемент демонстрационной модели</label>
       <select id="city-node"></select>
       <p class="feedback" id="city-details" aria-live="polite"></p>
-      <button id="city-open-studio" class="agent-launch quiet" type="button" aria-controls="city-studio-panel">Мастерская города <span aria-hidden="true">↗</span></button>
-      <button id="city-agents" class="agent-launch quiet" type="button" aria-controls="agents-panel">Голограммы агентов <span aria-hidden="true">↗</span></button>
+      <button id="city-open-studio" class="city-launch quiet" type="button" aria-controls="city-studio-panel">Мастерская города <span aria-hidden="true">↗</span></button>
       <button id="city-return" class="primary" type="button">
         <span>Вернуться к столу</span>
         <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
       </button>
       <p class="feedback" id="city-status" role="status"></p>
-    </div>
-  </section>
-  <section id="agents-panel" class="dialog agents-dialog" role="dialog" aria-modal="true" aria-labelledby="agents-title" aria-describedby="agents-source" hidden>
-    <div class="panel-card agents-card">
-      <header class="agents-header">
-        <div class="agents-title-block">
-          <p class="eyebrow"><span class="agents-seal" aria-hidden="true"></span> Святилище <span class="agent-wordbreak" aria-hidden="true">/</span> Голографическая станция</p>
-          <h2 id="agents-title">Голограммы агентов</h2>
-          <p id="agents-source">Локальная демонстрация. Не подключена к работающим агентам.</p>
-        </div>
-        <div class="agents-plaque" aria-hidden="true"><span>АРХИВ</span><strong>СТАНЦИЯ 01</strong><span>ДЕМОНСТРАЦИЯ</span></div>
-      </header>
-      <div class="agents-workspace">
-        <div class="agent-stage">
-          <div class="agent-stage-id"><span>Камера проекции</span><span aria-hidden="true" class="agent-stage-ruler"></span><span>Объёмный вид</span></div>
-          <div id="agent-preview" class="agent-preview" aria-hidden="true">
-            <div class="agent-projector">
-              <svg class="agent-plane" viewBox="0 0 360 260"><g fill="none" stroke="currentColor">
-                <path d="M37 192h286M57 203h246m-219 12h192m-162 10h133" opacity=".34"/>
-                <ellipse cx="180" cy="188" rx="112" ry="33" opacity=".60"/>
-                <ellipse cx="180" cy="188" rx="90" ry="24" opacity=".26"/>
-                <path d="M180 144v81M115 153l-49 61m181-61 49 61" opacity=".26"/>
-              </g></svg>
-              <svg id="agent-projection" class="agent-projection" viewBox="0 0 360 260">
-                <g id="agent-emitter"></g>
-                <g class="agent-spin"><g class="agent-orbit"><ellipse cx="180" cy="132" rx="108" ry="55"/><ellipse cx="180" cy="132" rx="84" ry="85"/><path d="M68 132h224m-112-104v190"/></g>
-                  <g id="agent-mesh"></g>
-                </g>
-              </svg>
-            </div>
-          </div>
-          <div class="agent-view-tools" role="group" aria-label="Управление проекцией">
-            <div class="agent-tool-group">
-              <span class="agent-tool-label" aria-hidden="true">ПОВОРОТ</span>
-              <button type="button" class="agent-key" id="agent-turn-left" aria-label="Повернуть влево" title="Повернуть влево"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v2H3v2H1v2h2v2h2v2h2v-2H5V9h6v2h2v3h2V9h-2V7H5V5h2V3z"/></svg></button>
-              <button type="button" class="agent-key" id="agent-turn-right" aria-label="Повернуть вправо" title="Повернуть вправо"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v2H3v2H1v2h2v2h2v2h2v-2H5V9h6v2h2v3h2V9h-2V7H5V5h2V3z" transform="translate(16) scale(-1 1)"/></svg></button>
-            </div>
-            <div class="agent-tool-group">
-              <span class="agent-tool-label" aria-hidden="true">МАСШТАБ</span>
-              <button type="button" class="agent-key" id="agent-zoom-out" aria-label="Уменьшить проекцию" title="Уменьшить проекцию"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7h12v2H2z"/></svg></button>
-              <button type="button" class="agent-key" id="agent-zoom-in" aria-label="Увеличить проекцию" title="Увеличить проекцию"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7h5V2h2v5h5v2H9v5H7V9H2z"/></svg></button>
-            </div>
-            <button type="button" class="agent-key agent-reset-view" id="agent-view-reset">Сброс вида</button>
-          </div>
-        </div>
-        <aside class="agent-inspector" aria-label="Настройки и карточка агента">
-          <div class="agent-plate-title"><span>Запись об агенте</span><i aria-hidden="true"></i></div>
-          <div class="agent-info" aria-live="polite">
-            <p class="agent-role" id="agent-role"></p>
-            <h3 id="agent-name"></h3>
-            <p id="agent-description"></p>
-          </div>
-          <label for="agent-select">Выбранный агент</label>
-          <select id="agent-select"></select>
-          <details class="agent-options">
-            <summary>Вид и список</summary>
-            <div class="agent-form">
-              <div><label for="agent-palette">Свечение</label><select id="agent-palette"><option value="violet">Фиолетовое</option><option value="cyan">Бирюзовое</option><option value="amber">Янтарное</option></select></div>
-              <div><label for="agent-style">Форма</label><select id="agent-style"><option value="line">Контуры</option><option value="solid">Заливка</option></select></div>
-              <label class="agent-check"><input id="agent-motion" type="checkbox"> Лёгкое движение</label>
-              <fieldset><legend>Показывать в списке</legend><div class="agent-roster" id="agent-roster"></div><small id="agent-roster-status" aria-live="polite"></small></fieldset>
-              <button id="agent-reset" class="quiet" type="button">Сбросить настройки</button>
-            </div>
-          </details>
-        </aside>
-      </div>
-      <div class="agent-archive">
-        <div class="agent-archive-title" aria-hidden="true"><span>Каталог агентов</span><i></i></div>
-        <nav id="agent-registry" class="agent-registry" aria-label="Агенты демонстрации"></nav>
-      </div>
-      <footer class="agents-footer">
-        <button id="agents-return" class="agent-exit" type="button"><svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg><span>Назад</span></button>
-        <p>Святилище <span aria-hidden="true">◆</span> Архив проекций</p>
-      </footer>
     </div>
   </section>
   <div id="fade" class="fade" aria-hidden="true"></div>

@@ -7,15 +7,20 @@ export interface NeonRenderLot extends NeonPlacement {
   readonly x:number; readonly z:number
   readonly palette:string; readonly emission:number
 }
+export interface NeonRenderLayers {
+  readonly buildings:boolean; readonly roads:boolean; readonly nature:boolean; readonly water:boolean
+}
 export interface NeonRenderScene {
   readonly lots:readonly NeonRenderLot[]
   readonly selectedId?:string|null
   readonly motion?:boolean
+  readonly layers?:NeonRenderLayers
 }
 type XY=readonly [number,number]
 type Project=(x:number,y:number,z:number)=>XY
 type PaintContext=CanvasRenderingContext2D
-const floor=.43
+const floor=.38
+const allLayers:NeonRenderLayers={buildings:true,roads:true,nature:true,water:true}
 const unit=(n:number)=>Math.max(0,Math.min(1,n))
 const hash=(x:number,z:number)=>((Math.imul(x+109,19737)^Math.imul(z+179,49309))>>>0)%997/997
 const gameColorCache=new Map<string,string>()
@@ -41,7 +46,7 @@ function line(ctx:PaintContext,a:XY,b:XY,color:string,width=1){
 function flat(project:Project,x:number,y:number,z:number,w:number,d:number):XY[]{
   return [project(x-w/2,y,z-d/2),project(x+w/2,y,z-d/2),project(x+w/2,y,z+d/2),project(x-w/2,y,z+d/2)]
 }
-function box(ctx:PaintContext,project:Project,b:NeonBlock,colors:readonly [string,string,string],edge?:string){
+function box(ctx:PaintContext,project:Project,b:NeonBlock,colors:readonly [string|CanvasGradient,string|CanvasGradient,string|CanvasGradient],edge?:string){
   const down=flat(project,b.x,b.y,b.z,b.w,b.d),up=flat(project,b.x,b.y+b.h,b.z,b.w,b.d)
   poly(ctx,[down[3],down[2],up[2],up[3]],colors[0])
   poly(ctx,[down[2],down[1],up[1],up[2]],colors[1])
@@ -55,13 +60,27 @@ function coloredBox(ctx:PaintContext,project:Project,b:NeonBlock,palette:string,
   const c=neonBlockColor(palette,b.material)
   const accent=b.material==='light'||b.material==='edge'
   const textural=b.material==='side'||b.material==='glass'
-  const intensity=unit(emission/100),level=accent?.33+.67*intensity:1
+  const intensity=unit(emission/100),level=accent?.24+.76*intensity:1
   const gain=(n:number)=>tint(c,Math.round(n*level*40)/40)
   const glow=neonBlockColor(palette,'edge'),highlight=neonBlockColor(palette,'light')
-  const edge=b.material==='side'?'#9b75c763':b.material==='water'?'#77f1f89c':undefined
+  const edge=b.material==='water'?'#77f1f89c':undefined
   const cap=accent&&b.h<.16&&Math.max(b.w,b.d)>.36
   const tall=b.material==='side'&&b.h>=.89
-  box(ctx,project,b,[gain(textural?.85:.86),gain(textural?1.13:1.04),gain(cap?.86:accent?1.18:1.36)],edge)
+  const face=(strength:number,color:string):string|CanvasGradient=>{
+    if(!tall||intensity<.6)return color
+    const x=b.x+b.w*.5,z=b.z+b.d*.5, height=b.y+b.h
+    const light=project(x,b.y,z)[1],dark=project(x,height,z)[1]
+    const wash=ctx.createLinearGradient(0,dark,0,light)
+    wash.addColorStop(0,color);wash.addColorStop(.60,color)
+    wash.addColorStop(1,tint(glow,strength*(.65+.35*intensity)))
+    return wash
+  }
+  const roof=gain(cap?.84:accent?1.22:1.31)
+  box(ctx,project,b,[face(.42,gain(textural?.79:.83)),face(.55,gain(textural?1.38:1.08)),roof],edge)
+  if(b.material==='light'&&b.h<.14&&intensity>.55){
+    const px=project(b.x+.015,b.y+b.h*.5,b.z+.015)
+    ctx.fillStyle=glow+'29';ctx.fillRect(Math.round(px[0])-1,Math.round(px[1])-1,3,3)
+  }
   if(intensity>.25&&(cap||tall)){
     const up=flat(project,b.x,b.y+b.h,b.z,b.w,b.d)
     const rails:readonly [XY,XY][]=cap?[[up[3],up[2]],[up[2],up[1]]]:
@@ -69,9 +88,9 @@ function coloredBox(ctx:PaintContext,project:Project,b:NeonBlock,palette:string,
     const hex=(v:number)=>Math.round(v).toString(16).padStart(2,'0')
     // Draw the same real ridge twice, with a quiet translucent skirt around its bright pixel core.
     for(const [a,d] of rails){
-      line(ctx,a,d,glow+hex(27*intensity),5)
-      line(ctx,a,d,glow+hex(66*intensity),2.6)
-      line(ctx,a,d,highlight+hex(211*intensity),1)
+      line(ctx,a,d,glow+hex(32*intensity),7)
+      line(ctx,a,d,glow+hex(109*intensity),3)
+      line(ctx,a,d,highlight+hex(250*intensity),intensity>.92?1.35:1.05)
     }
   }
 }
@@ -88,77 +107,78 @@ const textureDots=(ctx:PaintContext,x:number,y:number,r:number,base:string)=>{
     ctx.fillStyle=base;ctx.fillRect(Math.floor(x+dx),Math.floor(y+dy),1+(i%3===0?1:0),1)
   }
 }
-interface Shore { x:number;z:number;depth:number;height:number; tint:string }
-function islands(minX:number,maxX:number,minZ:number,maxZ:number):Shore[]{
-  const cx=(minX+maxX)*.5,cz=(minZ+maxZ)*.5
-  const rx=Math.max(3, (maxX-minX)*.5+1.10),rz=Math.max(3,(maxZ-minZ)*.5+1.10)
-  const result:Shore[]=[]
-  const gather=(x0:number,z0:number,w:number,d:number,height:number,shade:string)=>{
-    for(let z=Math.floor(z0-d);z<z0+d;z++)for(let x=Math.floor(x0-w);x<x0+w;x++){
-      const n=(x+.5-x0)/w, v=(z+.5-z0)/d,r=hash(x,z)
-      if(Math.abs(n)**2.8+Math.abs(v)**2.55>1.075+r*.125)continue
-      result.push({x,z,depth:.57+r*.9,height,tint:shade})
+interface Shore { x:number;z:number;depth:number;height:number;green:number;free:boolean }
+const cellKey=(x:number,z:number)=>x+':'+z
+function islands(minX:number,maxX:number,minZ:number,maxZ:number,lots:readonly NeonRenderLot[]):Shore[]{
+  const footprints=lots.map(placement),result:Shore[]=[]
+  for(let z=Math.floor(minZ)-2;z<maxZ+2;z++)for(let x=Math.floor(minX)-2;x<maxX+2;x++){
+    const r=hash(x,z),x0=x+.5,z0=z+.5
+    let distance=Infinity
+    for(const lot of footprints){
+      const u=Math.max(0,Math.abs(x0-lot.x)-lot.w*.5),v=Math.max(0,Math.abs(z0-lot.z)-lot.d*.5)
+      distance=Math.min(distance,Math.hypot(u,v))
     }
+    if(!footprints.length)distance=Math.hypot(x0,z0)-1.9
+    if(distance>.57+.60*r)continue
+    const green=(hash(Math.floor(x/2),Math.floor(z/3))*.70+r*.30)
+    result.push({x,z,depth:1.22+hash(Math.floor(x/3),Math.floor(z/3))*.65+r*.64,height:0,green,free:distance>0})
   }
-  gather(cx,cz,rx,rz,0,'#2d5366')
-  // Non-editable scenery frames the model. The actual editor pick remains lot-based.
-  gather(cx-rx-1.6,cz+rz*.40,1.42,1.18,-.21,'#344e61')
-  gather(cx+rx-.55,cz-rz-1.3,1.36,1.32,-.33,'#365067')
-  gather(cx+rx+.92,cz+rz*.20,1.07,1.13,-.39,'#365467')
   return result.sort((a,b)=>a.x+a.z-b.x-b.z)
 }
-function terrain(ctx:PaintContext,project:Project,cells:readonly Shore[]){
-  const at=new Set(cells.map(c=>c.x+':'+c.z+':'+c.height))
+function terrain(ctx:PaintContext,project:Project,cells:readonly Shore[],nature:boolean){
+  const at=new Set(cells.map(c=>cellKey(c.x,c.z)))
   for(const p of cells){
-    const x=p.x+.5,z=p.z+.5,r=hash(p.x,p.z)
-    const dark=['#171e3c','#1d2249','#242450','#221f44'][Math.floor(r*4)]
-    const light=['#2c3155','#303660','#373962','#252f57'][Math.floor(r*4)]
-    const surface=p.height-.084
-    box(ctx,project,{x,y:surface-p.depth,z,w:1.018,h:p.depth,d:1.018,material:'stone'},[dark,light,tint(p.tint,.78+r*.43)])
-    const east=!at.has((p.x+1)+':'+p.z+':'+p.height)
-    const south=!at.has(p.x+':'+(p.z+1)+':'+p.height)
+    const x=p.x+.5,z=p.z+.5,r=hash(p.x,p.z),green=nature?p.green:0
+    const dark=['#171a3f','#1c204e','#242456','#221940'][Math.floor(r*4)]
+    const light=['#353061','#393461','#434172','#322e62'][Math.floor(r*4)]
+    const surface=p.height-.082,east=!at.has(cellKey(p.x+1,p.z)),south=!at.has(cellKey(p.x,p.z+1))
+    const upper=green>.51?tint(green>.65?'#72824e':'#536d55',.81+r*.25):tint('#33485f',.82+r*.27)
+    box(ctx,project,{x,y:surface-p.depth,z,w:1.024,h:p.depth,d:1.024,material:'stone'},[dark,light,upper])
     if(east||south){
-      // Narrow raised ledges and fractured cliff ribs share the terrace's actual perspective.
-      for(let j=0;j<3;j++){
-        if(hash(p.x+j*7,p.z)>.76)continue
-        const u=(j-1)*.28, deep=p.depth*(.54+.31*hash(p.x+j,p.z+3))
-        const rock=hash(p.x+j+57,p.z)>.41?'#404061':'#272849'
-        if(east)box(ctx,project,{x:x+.514,y:surface-deep,z:z+u,w:.11,h:deep*.72,d:.15,material:'stone'},[dark,rock,'#505473'])
-        if(south)box(ctx,project,{x:x+u,y:surface-deep,z:z+.514,w:.16,h:deep*.80,d:.115,material:'stone'},[rock,light,'#4e5471'])
+      // Hand-shaped cliff profiles: raised vertical ribs and alternating cut basalt/old soil.
+      for(let j=0;j<4;j++){
+        const u=(j-1.5)*.24,n=hash(p.x+j*7,p.z),deep=p.depth*(.66+.31*n)
+        const ridge=n>.43?'#464476':'#282953'
+        if(east)box(ctx,project,{x:x+.485,y:surface-deep,z:z+u,w:.15,h:deep*.9,d:.18+n*.055,material:'stone'},[dark,ridge,'#53587d'])
+        if(south)box(ctx,project,{x:x+u,y:surface-deep,z:z+.485,w:.177+n*.055,h:deep*.94,d:.15,material:'stone'},[ridge,light,'#50597c'])
       }
-      const north=project(x+.49,surface,z+.49)
-      line(ctx,project(x+.48,surface,z-.48),north,east?'#6fd3d6af':'#6fb9c62c')
-      line(ctx,north,project(x-.48,surface,z+.48),south?'#9372e8c1':'#8f72e932')
-      const a=project(x+.47,surface-p.depth*.33,z+.46)
-      ctx.fillStyle='#775ca38c';ctx.fillRect(Math.floor(a[0]),Math.floor(a[1]),r>.42?2:1,1)
-      if(r>.37){
-        const moss=flat(project,x+(east?.36:-.18),surface+.004,z+(south?.35:-.11),.19+r*.31,.18+r*.26)
-        poly(ctx,moss,r>.66?'#668169':'#4c756b')
-        const stud=project(x+(east?.20:-.26),surface+.005,z+(south?.28:-.24))
-        ctx.fillStyle=r>.70?'#b8a769':'#719878';ctx.fillRect(Math.floor(stud[0]),Math.floor(stud[1]),2,1)
+      const corner=project(x+.493,surface,z+.493)
+      if(east)line(ctx,project(x+.493,surface,z-.493),corner,green>.52?'#b1b26e':'#76b9bcab')
+      if(south)line(ctx,corner,project(x-.493,surface,z+.493),green>.52?'#c1b36e':'#9478c6b0')
+      if(r>.3){
+        const dawn=surface-p.depth*.90
+        const a=project(x+.48,dawn,z+.48),clr=green>.6?'#66e5f7b8':'#cb71faad'
+        if(east)line(ctx,project(x+.48,dawn,z-.47),a,clr,r>.72?1.8:1)
+        if(south)line(ctx,a,project(x-.47,dawn,z+.48),clr,r>.72?1.8:1)
       }
     }
-    if(r>.31){
-      const xy=project(x-.19,surface+.01,z+.15)
-      textureDots(ctx,...xy,3+r*5,r>.78?'#708d79':'#465272')
+    if(r>.23)textureDots(ctx,...project(x-.17,surface+.01,z+.15),3+r*6,green>.53?'#a4a65e':'#4e6281')
+    if(nature&&p.free&&green>.58){
+      for(let i=0;i<3;i++){
+        const n=hash(p.x+i*11,p.z+19),h=.12+n*.35,
+          xx=x+(n-.5)*.69,zz=z+(hash(p.x,p.z+i*13)-.5)*.65,w=.14+n*.20
+        box(ctx,project,{x:xx,y:surface+.005,z:zz,w:w*.78,h,d:w*.88,material:'green'},['#344352','#3c5e58','#82924e'])
+        box(ctx,project,{x:xx-.034,y:surface+h*.78,z:zz+.025,w:w*.73,h:.072+n*.075,d:w*.64,material:'green'},
+          ['#415756','#597666',n>.52?'#aba655':'#84974d'])
+      }
     }
   }
 }
 function atmosphereGrid(ctx:PaintContext,project:Project,width:number,height:number,cx:number,cz:number){
   const sky=ctx.createLinearGradient(0,0,0,height)
-  sky.addColorStop(0,'#101020');sky.addColorStop(.58,'#151931');sky.addColorStop(1,'#0c1826')
+  sky.addColorStop(0,'#11122e');sky.addColorStop(.47,'#1c1a49');sky.addColorStop(1,'#101336')
   ctx.fillStyle=sky;ctx.fillRect(0,0,width,height)
   const haze=ctx.createRadialGradient(width*.50,height*.55,0,width*.50,height*.56,width*.43)
-  haze.addColorStop(0,'#6a409251');haze.addColorStop(.65,'#35287242');haze.addColorStop(1,'#12132900')
+  haze.addColorStop(0,'#714bce7e');haze.addColorStop(.55,'#6244ab62');haze.addColorStop(1,'#12132900')
   ctx.fillStyle=haze;ctx.fillRect(0,0,width,height)
-  const step=Math.max(12,Math.round(width/46)),top=height*.12,horizon=height*.71
+  const step=Math.max(13,Math.round(width/34)),top=height*.05,horizon=height*.67
   ctx.lineWidth=1
-  for(let x=3;x<width;x+=step)line(ctx,[x,top],[x,horizon],'#9286d914')
-  for(let y=top;y<horizon;y+=step)line(ctx,[0,y],[width,y],'#8a84cb14')
+  for(let x=3;x<width;x+=step)line(ctx,[x,top],[x,horizon],'#9286d91d')
+  for(let y=top;y<horizon;y+=step)line(ctx,[0,y],[width,y],'#8a84cb1e')
   ctx.save()
   ctx.beginPath();ctx.rect(0,height*.46,width,height*.55);ctx.clip()
   for(let k=-22;k<=22;k++){
-    const alpha=k%4===0?'#ab88e93f':'#6d78ac24'
+    const alpha=k%4===0?'#b587ee67':'#8179c338'
     line(ctx,project(cx+k,-1.77,cz-23),project(cx+k,-1.77,cz+23),alpha)
     line(ctx,project(cx-23,-1.77,cz+k),project(cx+23,-1.77,cz+k),alpha)
   }
@@ -199,7 +219,7 @@ function causeway(ctx:PaintContext,project:Project,a:XY,b:XY){
   line(ctx,...r,'#7cd6dcc9')
   for(let i=1;i<dist*2.0;i+=2){
     const n=i/(dist*2.0),p=project(x+(X-x)*n,.076,z+(Z-z)*n)
-    ctx.fillStyle='#bed2f071';ctx.fillRect(Math.floor(p[0]),Math.floor(p[1]),2,1)
+    ctx.fillStyle='#bed2f0a1';ctx.fillRect(Math.floor(p[0]),Math.floor(p[1]),2,1)
   }
 }
 function ledgeLights(ctx:PaintContext,project:Project,cells:readonly Shore[]){
@@ -213,26 +233,26 @@ function ledgeLights(ctx:PaintContext,project:Project,cells:readonly Shore[]){
 function reflect(ctx:PaintContext,project:Project,lots:readonly NeonRenderLot[],span:number){
   for(const lot of lots){
     if(lot.emission<20)continue
-    const {x,z}=placement(lot),p=project(x,-1.78,z)
+    const {x,z}=placement(lot),p=project(x,-1.83,z+.4)
     const color=neonBlockColor(lot.palette,'edge')
-    const reflection=ctx.createLinearGradient(0,p[1],0,p[1]+24*span/18)
-    reflection.addColorStop(0,color+'41');reflection.addColorStop(1,color+'00')
+    const reflection=ctx.createLinearGradient(0,p[1],0,p[1]+39*span/18)
+    reflection.addColorStop(0,color+'8b');reflection.addColorStop(1,color+'00')
     ctx.fillStyle=reflection
-    const w=Math.min(10,4+lot.width*2)
-    for(let j=0;j<6;j++){
+    const w=Math.min(15,6+lot.width*3)
+    for(let j=0;j<13;j++){
       const a=Math.sin(j*3.1+x)*4
-      ctx.fillRect(Math.floor(p[0]+a-w*.5),Math.floor(p[1]+j*4),Math.ceil(w*(1-j*.10)),1+j%2)
+      ctx.fillRect(Math.floor(p[0]+a-w*.5),Math.floor(p[1]+j*4),Math.ceil(w*(1-j*.051)),1+j%2)
     }
   }
 }
-function cityTrace(ctx:PaintContext,project:Project,cx:number,cz:number,r:number,front:boolean){
+function cityTrace(ctx:PaintContext,project:Project,cx:number,cz:number,r:number,front:boolean,height=-.56){
   for(let i=0;i<108;i++){
     const a=i/108*Math.PI*2,b=(i+1)/108*Math.PI*2
     const onFront=Math.cos(a)+Math.sin(a)>0
     if(onFront!==front||i%29===18)continue
-    const A=project(cx+Math.cos(a)*r,-.56,cz+Math.sin(a)*r*.81)
-    const B=project(cx+Math.cos(b)*r,-.56,cz+Math.sin(b)*r*.81)
-    line(ctx,A,B,front?'#9d7dea76':'#8377e449')
+    const A=project(cx+Math.cos(a)*r,height,cz+Math.sin(a)*r*.81)
+    const B=project(cx+Math.cos(b)*r,height,cz+Math.sin(b)*r*.81)
+    line(ctx,A,B,front?'#ad80f2af':'#8377e470')
     if(i%9===2){
       ctx.fillStyle=front?'#caceffd7':'#9ec9e9a1';ctx.fillRect(Math.floor(A[0])-1,Math.floor(A[1])-1,2,2)
       if(i%18===2){
@@ -255,6 +275,75 @@ function lowerLink(ctx:PaintContext,project:Project,lots:readonly NeonRenderLot[
       if(seen.has(key))continue
       seen.add(key)
       causeway(ctx,project,[p.x,p.z],[q.x,q.z])
+    }
+  }
+}
+type Span={a:XY;b:XY;y:number;depth:number;pier:boolean}
+/** A visualization route between existing districts; it is not an editable lot. */
+function viaduct(lots:readonly NeonRenderLot[]):Span[]{
+  const nodes=lots.filter(l=>neonAsset(l.catalogId)?.category==='tower').map(placement)
+  if(nodes.length<3)return []
+  const left=nodes.reduce((a,b)=>a.x<b.x?a:b),right=nodes.reduce((a,b)=>a.x>b.x?a:b)
+  if(right.x-left.x<3.8)return []
+  const start:XY=[left.x+.68,left.z+.76],end:XY=[right.x-.22,right.z+.77]
+  const mid=Math.max(start[1],end[1],...nodes.filter(n=>n!==left&&n!==right).map(n=>n.z))+1.63
+  const c1:XY=[start[0]+(end[0]-start[0])*.16,mid],c2:XY=[start[0]+(end[0]-start[0])*.69,mid+.25]
+  const count=Math.max(18,Math.ceil((end[0]-start[0])*3))
+  const at=(t:number):XY=>{
+    const u=1-t
+    return [u*u*u*start[0]+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*end[0],u*u*u*start[1]+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*end[1]]
+  }
+  return Array.from({length:count},(_,i)=>{
+    const a=at(i/count),b=at((i+1)/count)
+    return {a,b,y:1.49,depth:(a[0]+a[1]+b[0]+b[1])*.5,pier:i===0||i===count-1||i%3===1}
+  })
+}
+function bridge(ctx:PaintContext,project:Project,span:Span){
+  const {a,b,y,pier}=span
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)
+  const ux=-dz*.32/len,uz=dx*.32/len
+  const P=(p:XY,e:number,h:number)=>project(p[0]+ux*e,h,p[1]+uz*e)
+  const edge:readonly XY[]=[P(a,1,y),P(b,1,y),P(b,-1,y),P(a,-1,y)]
+  if(pier){
+    const x=(a[0]+b[0])*.5,z=(a[1]+b[1])*.5
+    box(ctx,project,{x,y:-.34,z,w:.20,h:y+.26,d:.20,material:'stone'},['#2e2958','#775da1','#a17fcc'])
+    box(ctx,project,{x,y:y-.16,z,w:.40,h:.13,d:.38,material:'stone'},['#362c63','#765fa3','#977abb'])
+    line(ctx,project(x+.103,-.24,z+.105),project(x+.103,y-.16,z+.105),'#795fd9aa',1.2)
+  }
+  poly(ctx,[edge[0],edge[1],P(b,1,y-.19),P(a,1,y-.19)],'#58427b')
+  poly(ctx,edge,'#56517d')
+  line(ctx,edge[0],edge[1],'#b794ec61',4)
+  line(ctx,edge[0],edge[1],'#d3b2fc')
+  line(ctx,edge[3],edge[2],'#a2ecf2a1')
+  if(pier){
+    line(ctx,P(a,0,y+.018),P(b,0,y+.018),'#dccaccb8',1)
+    const light=P(b,1,y+.024)
+    ctx.fillStyle='#ebddff';ctx.fillRect(Math.round(light[0])-1,Math.round(light[1])-1,2,2)
+  }
+}
+function shoreFalls(ctx:PaintContext,project:Project,cells:readonly Shore[]){
+  const at=new Set(cells.map(c=>cellKey(c.x,c.z)))
+  const banks=cells.filter(p=>!at.has(cellKey(p.x,p.z+1))).map(p=>({p,u:p.x-p.z}))
+  const range=banks.reduce(([a,b],p)=>[Math.min(a,p.u),Math.max(b,p.u)],[Infinity,-Infinity])
+  const span=Math.max(2,range[1]-range[0]),falls:typeof banks=[]
+  // Stable authored views choose from terrain-space banks, never from CSS pixels or zoom.
+  for(const guide of [.12,.38,.51,.82]){
+    const target=range[0]+guide*span
+    const cost=({p,u}:typeof banks[number])=>Math.abs(u-target)-.06*(p.x+p.z)
+    const best=banks.filter(b=>falls.every(other=>Math.abs(b.u-other.u)>span*.075))
+      .sort((a,b)=>cost(a)-cost(b)||b.p.depth-a.p.depth)[0]
+    if(best&&Math.abs(best.u-target)<span*.20)falls.push(best)
+  }
+  for(const [i,{p}] of falls.entries()){
+    const start=p.height-.08,len=Math.max(1.8,p.depth+.23),wide=i===1?.69:.48
+    waterfall(ctx,project,p.x+.55,p.z+1.08,start,len,wide)
+    const [x,y]=project(p.x+.55,start-len,p.z+1.15)
+    const glow=ctx.createRadialGradient(x,y,0,x,y,19)
+    glow.addColorStop(0,'#5ecada90');glow.addColorStop(1,'#487ad700')
+    ctx.fillStyle=glow;ctx.fillRect(x-19,y-8,38,24)
+    for(let j=1;j<=6;j++){
+      const w=Math.round(11-j*.8)
+      ctx.fillStyle=j<3?'#6feaffb1':'#678ffa78';ctx.fillRect(Math.round(x+(hash(j,i)-.5)*15-w*.5),Math.round(y+j*3),w,1)
     }
   }
 }
@@ -297,35 +386,44 @@ export function mountNeonRenderer(host:HTMLElement) {
     const sample=Math.min(ratio*.86,1040/cssWidth,680/cssHeight)
     const width=Math.max(2,Math.round(cssWidth*sample)),height=Math.max(2,Math.round(cssHeight*sample))
     view.width=staticScene.width=width;view.height=staticScene.height=height
-    const lots=scene.lots, {minX,maxX,minZ,maxZ,cx,cz,span}=sizeBounds(lots)
+    const lots=scene.lots,{minX,maxX,minZ,maxZ,cx,cz,span}=sizeBounds(lots),layers=scene.layers??allLayers
+    const shown=lots.filter(lot=>lot.catalogId==='pond'?layers.water
+      :neonAsset(lot.catalogId)?.category==='landscape'?layers.nature:layers.buildings)
     const wide = width / height > 1.25
-    const scale=Math.min(width*(wide?.98:.93)/span,height*(wide?.95:.87)/(span*floor+5.25))*zoom
-    const ox=width*.505,oy=height*(wide?.635:.63)
+    const scale=Math.min(width*(wide?1.12:1.08)/span,height*(wide?1.21:1.12)/(span*floor+5.95))*zoom
+    const ox=width*.49,oy=height*(wide?.54:.54)
     const project:Project=(x,y,z)=>[ox+((x-cx)-(z-cz))*scale,oy+((x-cx)+(z-cz))*scale*floor-y*scale]
     atmosphereGrid(paint,project,width,height,cx,cz)
-    reflect(paint,project,lots,span)
-    cityTrace(paint,project,cx,cz,span*.355,false)
-    const cells=islands(minX,maxX,minZ,maxZ)
-    terrain(paint,project,cells);lowerLink(paint,project,lots)
-    for(const [x,z,y,l,w] of [
-      [cx+.35,maxZ+1.38,-.068,1.81,.67],[cx+1.24,maxZ+1.38,-.068,1.76,.39],
-      [minX-1.88,cz+(maxZ-minZ)*.26+1.06,-.29,1.49,.37],
-      [maxX+1.94,cz+.71,-.47,1.34,.40],
-    ])waterfall(paint,project,x,z,y,l,w)
+    if(layers.water)reflect(paint,project,shown,span)
+    cityTrace(paint,project,cx,cz,span*.36,false)
+    if(lots.length)cityTrace(paint,project,cx,cz,span*.28,false,2.15)
+    const cells=islands(minX,maxX,minZ,maxZ,lots)
+    terrain(paint,project,cells,layers.nature)
+    if(layers.roads)lowerLink(paint,project,lots)
+    if(layers.water)shoreFalls(paint,project,cells)
     ledgeLights(paint,project,cells)
+    const arches=layers.roads?viaduct(lots).sort((a,b)=>a.depth-b.depth):[]
+    let arc=0
     hits=[]
-    const orderedLots=[...lots].sort((a,b)=>{
+    const orderedLots=shown.sort((a,b)=>{
       const p=placement(a),q=placement(b)
       return p.x+p.z-q.x-q.z || a.id.localeCompare(b.id)
     })
     for(const lot of orderedLots){
       const p=placement(lot),y=.028, select=scene.selectedId===lot.id
+      while(arc<arches.length&&arches[arc].depth<p.x+p.z)bridge(paint,project,arches[arc++])
       const footprint=flat(project,p.x,y,p.z,p.w*.91,p.d*.91)
       const glow=neonBlockColor(lot.palette,'edge'),brightness=unit(lot.emission/100)
-      poly(paint,footprint,select?'#75638953':'#22244080',select?'#e1e9fa':'#7b66b786')
+      if(neonAsset(lot.catalogId)?.category!=='landscape'&&brightness>.4){
+        const center=project(p.x,y,p.z),r=Math.max(7,Math.min(40,scale*Math.max(p.w,p.d)*.92))
+        const bloom=paint.createRadialGradient(center[0],center[1],1,center[0],center[1],r)
+        bloom.addColorStop(0,glow+'a1');bloom.addColorStop(.44,glow+'32');bloom.addColorStop(1,glow+'00')
+        poly(paint,flat(project,p.x,y-.004,p.z,p.w*1.48,p.d*1.48),bloom)
+      }
+      poly(paint,footprint,select?'#75638954':'#22244073',select?'#e4f3ff':glow+'81')
       if(brightness>.50){
         const halo=flat(project,p.x,y-.012,p.z,p.w*.99,p.d*.99)
-        poly(paint,halo,undefined,glow+'58')
+        poly(paint,halo,undefined,glow+'6b',1.4)
       }
       const blocks=ordered(placeNeonBlocks(lot.catalogId,lot))
       for(const block of blocks)coloredBox(paint,project,{...block,x:block.x+p.x,y:block.y+y,z:block.z+p.z},lot.palette,lot.emission)
@@ -342,7 +440,8 @@ export function mountNeonRenderer(host:HTMLElement) {
         paint.fillStyle='#e3f8ff';paint.fillRect(Math.floor(m[0])-2,Math.floor(m[1]),4,2)
       }
     }
-    cityTrace(paint,project,cx,cz,span*.355,true)
+    while(arc<arches.length)bridge(paint,project,arches[arc++])
+    cityTrace(paint,project,cx,cz,span*.36,true)
     ambient=Array.from({length:26},(_,i)=>{
       const x=Math.floor(i%13)*(width-30)/12+15,y=Math.floor(height*.19+Math.floor(i/13)*height*.36)
       return {x,y,phase:i*2.399}

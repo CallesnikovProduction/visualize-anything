@@ -3,6 +3,7 @@ import type {
 } from '../../visualization/neon-city/CityStudioModel'
 import { CITY_GRID, CITY_PALETTES } from '../../visualization/neon-city/CityStudioModel'
 import { neonAsset, neonCatalog } from '../../visualization/neon-city/cityCatalog'
+import type { NeonRenderLayers } from '../../visualization/neon-city/neonRenderer'
 import { mountNeonRenderer, paintNeonThumbnail } from '../../visualization/neon-city/neonRenderer'
 import { cityIcon, cityStudioMarkup } from './NeonCityStudioMarkup'
 import './neon-city-studio.css'
@@ -68,6 +69,7 @@ class StudioView implements CityStudioView {
   #firstOpen = true
   #applying = false
   #filter: Category = 'all'
+  #layers: NeonRenderLayers = { buildings:true,roads:true,nature:true,water:true }
   #publishedSelection: string|null = null
   #lotKey = ''
   #previewKey = ''
@@ -111,6 +113,15 @@ class StudioView implements CityStudioView {
     this.#emission.step='1'
 
     const events={signal:this.#abort.signal}
+    for(const input of this.panel.querySelectorAll<HTMLInputElement>('input[data-city-layer]')){
+      input.addEventListener('change',()=>{
+        const layer=input.dataset.cityLayer
+        if(layer==='buildings'||layer==='roads'||layer==='nature'||layer==='water'){
+          this.#layers={...this.#layers,[layer]:input.checked}
+          this.refresh()
+        }
+      },events)
+    }
     const button=(id:string,action:()=>void)=>widget(id).addEventListener('click',action,events)
     button('city-studio-return',onClose)
     button('city-studio-draft',()=>this.switchTo('draft'))
@@ -266,7 +277,8 @@ class StudioView implements CityStudioView {
       miniature.setAttribute('aria-hidden','true')
       const label=document.createElement('strong')
       label.textContent=tile.label
-      paintNeonThumbnail(miniature,tile.id)
+      const color=tile.category==='tower'?'violet':tile.category==='house'?'cyan':tile.category==='home'?'magenta':'cyan'
+      paintNeonThumbnail(miniature,tile.id,color)
       button.append(miniature,label)
       return button
     }))
@@ -293,7 +305,7 @@ class StudioView implements CityStudioView {
     const lots=readonly ? state.published!.lots : state.draft.lots
     const selectedId=readonly ? this.#publishedSelection : state.selectedId
     const selected=lots.find(lot=>lot.id===selectedId)
-    this.#renderer.render({lots,selectedId:selected?.id,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches})
+    this.#renderer.render({lots,layers:this.#layers,selectedId:selected?.id,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches})
     this.#draftTab.setAttribute('aria-pressed',String(!readonly))
     this.#publishedTab.setAttribute('aria-pressed',String(readonly))
     this.#publishedTab.disabled=state.published===null
