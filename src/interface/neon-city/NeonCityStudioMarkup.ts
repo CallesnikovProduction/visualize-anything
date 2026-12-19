@@ -4,6 +4,8 @@ const icons = {
   house: 'M1 11h2V9h2V7h2V5h2V3h2V1h2v2h2v2h2v2h2v2h2v2h2v3h-3v9H4v-9H1zm7 3v6h3v-6zm6 0v6h3v-6z',
   home: 'M1 10h2V7h2V5h2V3h4v2h2v2h2v2h2V7h2V6h2v2h2v15H2V10zm4 3v6h3v-6zm6 0v6h3v-6zm7-1v6h2v-6z',
   landscape: 'M10 1h4v2h3v3h2v3h2v5h-3v3h-4v4h4v2H6v-2h4v-4H6v-3H3V9h2V6h2V3h3z',
+  road: 'M7 3h10l5 18h-4L15 6H9L6 21H2zm4 5h2v3h-2zm0 5h2v3h-2zm0 5h2v3h-2z',
+  water: 'M11 2h2v3h2v3h2v3h2v3h2v4h-2v3h-3v2H8v-2H5v-3H3v-4h2v-3h2V8h2V5h2zM7 15v3h2v2h2v-2H9v-3z',
   undo: 'M5 3h3v2H6v2H4v2h11v2h4v2h2v8h-3v-6h-3v-3H4v2h2v2h2v2H5v-2H3v-2H1V7h2V5h2z',
   delete: 'M2 5h20v2H2zm6-2V1h8v2zm-4 6h2v12h12V9h2v14H4zm5 2h2v7H9zm4 0h2v7h-2z',
   check: 'M2 11h3v3h3v3h2v-3h3v-3h3V8h3V5h3v4h-3v3h-3v3h-3v3h-3v3H7v-3H4v-3H2z',
@@ -39,6 +41,13 @@ export function cityStudioMarkup(): string {
       <nav class="nc-categories" aria-label="Категории строительных объектов">
         <p class="nc-eyebrow" aria-hidden="true">Каталог</p>
         <div id="city-studio-categories" class="nc-category-list"></div>
+        <fieldset class="nc-layers">
+          <legend class="nc-eyebrow">Слои вида</legend>
+          <label class="nc-layer">${cityIcon('buildings')}<span>Здания</span><input type="checkbox" data-city-layer="buildings" checked></label>
+          <label class="nc-layer">${cityIcon('road')}<span>Дороги</span><input type="checkbox" data-city-layer="roads" checked></label>
+          <label class="nc-layer">${cityIcon('landscape')}<span>Природа</span><input type="checkbox" data-city-layer="nature" checked></label>
+          <label class="nc-layer">${cityIcon('water')}<span>Вода</span><input type="checkbox" data-city-layer="water" checked></label>
+        </fieldset>
       </nav>
       <section class="nc-optics" aria-labelledby="city-studio-view-title">
         <div class="nc-aperture-header">

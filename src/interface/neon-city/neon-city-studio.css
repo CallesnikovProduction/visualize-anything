@@ -324,7 +324,7 @@
   #city-studio-return { grid-column:2;grid-row:1; }
   .nc-mode-rail { grid-column:1 / -1; }
   .nc-mode { flex:1 1 50%; }
-  .nc-scene { height:clamp(238px,45vh,380px); }
+  .nc-scene { height:clamp(238px,40vh,365px); }
   .nc-categories .nc-eyebrow { display:none; }
   .nc-category-list { grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; }
   .nc-category { min-height:53px;padding:3px 1px; font-size:.65rem; }
@@ -344,4 +344,34 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .city-studio-screen * { scroll-behavior:auto !important; }
+}
+
+/* Thin optical rails; layers are checkboxes that never edit the blueprint. */
+.nc-workspace { grid-template-columns:clamp(96px,9vw,128px) minmax(0,1fr) clamp(205px,20.5vw,286px); }
+.nc-categories { padding:3px 5px 6px;border:1px solid #6e5397;background:#171429bf; }
+.nc-category { min-height:48px;grid-template-columns:22px minmax(0,1fr);justify-items:start;text-align:left;padding:6px;gap:5px; }
+.nc-category svg { width:18px;height:18px; }
+.nc-layers { min-width:0;margin:10px 0 0;padding:0;border:0; }
+.nc-layers legend { inline-size:100%; }
+.nc-layer {
+  display:grid;grid-template-columns:13px minmax(0,1fr) 15px;gap:4px;align-items:center;
+  color:#d5c7ed;min-height:44px;margin:1px 0;border:1px solid transparent;
+  padding:0 3px;font:650 .69rem/1.18 var(--mono);cursor:pointer;
+}
+.nc-layer svg { width:12px;height:12px;fill:#bf9bf3;shape-rendering:crispEdges; }
+.nc-layer input { margin:0;inline-size:14px;block-size:14px;accent-color:#ae71f1;cursor:pointer; }
+.nc-layer:has(input:checked) { border-color:#493863;background:#201831; }
+.nc-layer:focus-within { border-color:#edd6ff;outline:1px solid #edd6ff;outline-offset:1px; }
+.nc-optics { background:#151225;border-color:#a282e7;box-shadow:inset 0 0 0 1px #975ff3,0 0 0 1px #443172,0 0 20px #944df154; }
+.nc-inspector { background:linear-gradient(132deg,#262143,#17162f 72%);border-color:#9e7bcc; }
+.nc-stock-card { background:radial-gradient(ellipse at 50% 31%,#423272 0,#211939 72%); }
+.nc-stock-card:hover:not(:disabled) { box-shadow:inset 0 0 0 1px #c1a5ed,0 0 9px #9c68d279; }
+@media(max-width:760px) {
+  .nc-workspace { grid-template-columns:minmax(0,1fr); }
+  .nc-category { min-height:48px;grid-template-columns:minmax(0,1fr);justify-items:center;gap:2px;text-align:center;padding:3px 1px; }
+  .nc-categories { padding:3px; }
+  .nc-layers { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:5px; }
+  .nc-layers legend { margin:0;padding:4px 0 1px;font-size:.6rem; }
+  .nc-layer { grid-template-columns:minmax(0,1fr) 13px;gap:1px;font-size:.58rem; }
+  .nc-layer svg { display:none; }
 }
