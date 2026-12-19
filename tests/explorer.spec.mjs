@@ -204,6 +204,9 @@ test('reduced motion, input, eastern expansion footing and a real fall recovery'
 test('real LEFT approach, left-click Focused View, shared demo data and safe return', async ({page}, info) => {
   test.setTimeout(230_000)
   await page.setViewportSize({width: 580, height: 395})
+  // The production HUD tests the full entry fade separately. This route
+  // isolates navigation from software-render timing during that fade.
+  await page.emulateMedia({reducedMotion:'reduce'})
   await start(page)
   await startWithQuality(page, 'low')
   await expect.poll(async () => (await snapshot(page)).panel).toBe('none')
