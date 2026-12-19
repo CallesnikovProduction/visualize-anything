@@ -84,6 +84,17 @@ test('world instruments preserve focus, atmosphere actions, HUD hiding and phone
   await expect(page.locator('#region')).toHaveText('Затопленные руины')
   expect(await framed()).toBe(true)
   await verifyGlass(page,4)
+  const desktopLocation=await page.locator('#world-location').evaluate(host=>{
+    const plate=getComputedStyle(host,'::before')
+    const label=host.querySelector('#region')
+    const {width,height}=host.getBoundingClientRect()
+    return { width, labelHeight:label.getBoundingClientRect().height,
+      lineHeight:parseFloat(getComputedStyle(label).lineHeight),
+      opticalHeight:height-parseFloat(plate.top)-parseFloat(plate.bottom) }
+  })
+  expect(desktopLocation.width).toBeLessThanOrEqual(190)
+  expect(desktopLocation.labelHeight).toBe(desktopLocation.lineHeight)
+  expect(desktopLocation.opticalHeight).toBe(36)
   await page.screenshot({ path:info.outputPath('world-hud-1400.png'),animations:'disabled' })
   await page.evaluate(()=>window.__visualizeQA.look('daylight'))
 

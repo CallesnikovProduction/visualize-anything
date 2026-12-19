@@ -73,12 +73,12 @@
 #hud .world-location {
   --glass-ink: #d9fff0;
   display: grid;
-  grid-template-columns: 20px minmax(0,1fr);
+  grid-template-columns: 16px minmax(0,1fr);
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   justify-self: start;
   max-width: min(100%,190px);
-  padding: 8px 10px 8px 7px;
+  padding: 8px 7px 8px 6px;
 }
 
 #hud .world-map-stamp,
@@ -86,9 +86,9 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 20px;
   height: 20px;
 }
+#hud .world-mode-dial { width: 20px; }
 
 #hud .world-location-copy { min-width: 0; }
 
@@ -160,7 +160,12 @@
   #hud button.world-settings { min-width: 44px; justify-content: center; }
   #hud .world-settings::before { inset-inline: 3px; }
   #hud button.world-atmosphere { min-width: 88px; }
-  #hud .world-location { max-width: min(100%,156px); padding-block: 10px; }
+  #hud .world-location {
+    grid-template-columns: 20px minmax(0,1fr);
+    max-width: min(100%,156px);
+    gap: 6px;
+    padding: 10px 10px 10px 7px;
+  }
   #hud #region { font-size: 13px;line-height: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
