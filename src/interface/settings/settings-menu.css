@@ -35,28 +35,30 @@
   padding:clamp(12px,2.1vw,23px);
 }
 
-.settings-card::before {
+/* Only a narrow stationary edge mask receives the single traveling light. */
+.settings-aura {
+  position:absolute;
+  inset:-6px;
+  z-index:-1;
+  overflow:hidden;
+  padding:10px;
+  pointer-events:none;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+.settings-aura::before {
   content:"";
   position:absolute;
-  inset:-4px;
-  z-index:-1;
-  pointer-events:none;
-  background:
-    radial-gradient(ellipse 44% 8% at 18% 0,#ba7cea9a 0,transparent 88%),
-    radial-gradient(ellipse 10% 35% at 99% 76%,#9965e090 0,transparent 84%),
-    radial-gradient(ellipse 45% 10% at 72% 100%,#9c59db76 0,transparent 89%),
-    radial-gradient(ellipse 9% 40% at 0 34%,#7d50bfba 0,transparent 83%);
-  filter:blur(9px);
-  opacity:.62;
-  animation:settings-aura 9s ease-in-out infinite alternate;
+  inset:-110%;
+  background:conic-gradient(from 23deg,transparent 0deg 310deg,#8c55c212 321deg,#ae6ade52 337deg,#d4a4f69d 346deg,#b379e269 352deg,transparent 360deg);
+  transform:rotate(0turn);
+  animation:settings-aura 9s linear infinite;
 }
 @keyframes settings-aura {
-  0% { transform:translate(-3px,0) scale(1); opacity:.43; }
-  50% { transform:translate(0,2px) scale(1.013); opacity:.68; }
-  100% { transform:translate(4px,-3px) scale(1.006); opacity:.82; }
+  to { transform:rotate(1turn); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .settings-card::before { animation:none; }
+  .settings-aura::before { animation:none; }
 }
 
 .pixel-modal-corner {

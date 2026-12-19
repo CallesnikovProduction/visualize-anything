@@ -21,7 +21,7 @@ test('compact settings open over the world, theme previews are live and sections
   await expect(card(page,'twilight')).toHaveAttribute('aria-pressed','true')
   expect(await dialog.evaluate(node=>getComputedStyle(node).backdropFilter)).toContain('blur')
   expect(await dialog.locator('.settings-card').evaluate(node=>node.getBoundingClientRect().width)).toBeLessThan(1010)
-  expect(await dialog.locator('.settings-card').evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('settings-aura')
+  expect(await dialog.locator('.settings-aura').evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('settings-aura')
   await shot(page,info,'settings-desktop.png')
 
   await card(page,'sunset').click()
@@ -45,7 +45,7 @@ test('compact settings open over the world, theme previews are live and sections
 
   await key(page,'general').click()
   await page.emulateMedia({reducedMotion:'reduce'})
-  expect(await dialog.locator('.settings-card').evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('none')
+  expect(await dialog.locator('.settings-aura').evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('none')
   for(const width of [390,320]){
     await page.setViewportSize({width,height:width===390?760:680})
     const bounds=await dialog.evaluate(panel=>{
