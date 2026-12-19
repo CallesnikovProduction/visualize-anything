@@ -1,0 +1,201 @@
+/* A field atlas over the real scene; the neon settings and City Studio use their own styles.
+   Direction adapted from Damir Sokolovsky's Unslop (CC BY 4.0):
+   https://github.com/heydamir/unslop/blob/main/skills/unslop/SKILL.md */
+#hud {
+  --field-ink: #182126f5;
+  --field-surface: #252f33;
+  --field-edge: #68716b;
+  --field-rim: #939387;
+  --field-press: #353f42;
+  --field-text: #f4eee0;
+  --field-meta: #bfc3b8;
+  --field-tick: #cfbf9d;
+}
+
+#hud .world-instrument {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--field-text);
+  text-shadow: none;
+  letter-spacing: 0;
+}
+
+#hud .world-instrument::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--field-edge);
+  background: var(--field-ink);
+  box-shadow: inset 0 1px #ffffff15,inset 0 -2px #080e1475;
+  pointer-events: none;
+}
+
+#hud button.world-instrument {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  pointer-events: auto;
+  font: 550 13px/1.2 system-ui,sans-serif;
+  white-space: nowrap;
+}
+
+#hud button.world-instrument::before {
+  transition: background-color 140ms ease,border-color 140ms ease;
+}
+
+#hud button.world-instrument:hover::before {
+  background: var(--field-surface);
+  border-color: var(--field-rim);
+}
+
+#hud button.world-instrument:active::before {
+  background: var(--field-press);
+}
+
+#hud button.world-instrument:focus-visible {
+  outline: 2px solid var(--field-tick);
+  outline-offset: 3px;
+}
+
+#hud .world-hud-glyph {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--field-meta);
+  shape-rendering: crispEdges;
+}
+
+#hud .world-location {
+  display: grid;
+  grid-template-columns: 28px minmax(0,1fr);
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  max-width: 100%;
+  padding: 4px 12px 4px 4px;
+}
+
+/* A corner of folded chart stock and the impression of one survey stamp. */
+#hud .world-location::before {
+  border-top-color: var(--field-rim);
+  clip-path: polygon(0 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% 100%,0 100%);
+}
+
+#hud .world-location::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--field-rim);
+  clip-path: polygon(0 0,0 100%,100% 100%,100% 55%,50% 55%,50% 0);
+  opacity: .76;
+}
+
+#hud .world-map-stamp {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border: 1px solid #52615f;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px,#aab7a411 6px 7px),
+    repeating-linear-gradient(0deg,transparent 0 6px,#aab7a411 6px 7px),
+    var(--field-surface);
+}
+
+#hud .world-location-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+#hud .world-location-copy small {
+  color: var(--field-meta);
+  font: 550 11px/1.15 system-ui,sans-serif;
+}
+
+#hud #region {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 clamp(14px,1.16vw,18px)/1.14 var(--serif);
+}
+
+/* Inset controls are boxy relief, not bubbles or emissive badges. */
+#hud .world-settings::before {
+  border-top-color: var(--field-rim);
+  clip-path: polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px,4px 4px);
+}
+
+#hud .world-settings kbd {
+  min-width: 24px;
+  min-height: 20px;
+  padding: 0 4px;
+  background: var(--field-surface);
+  border: 1px solid var(--field-edge);
+  border-radius: 0;
+  box-shadow: inset 0 -1px #0d151b;
+  color: var(--field-meta);
+  text-shadow: none;
+  font: 600 11px/1 var(--mono);
+}
+
+#hud .world-atmosphere::before {
+  border-bottom-color: var(--field-rim);
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,0 100%);
+}
+
+#hud .world-mode-dial {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #68736b;
+  background: var(--field-surface);
+}
+
+#hud .world-mode-dial .world-hud-glyph { display: none; }
+#app[data-atmosphere="daylight"] #hud [data-hud-mood="daylight"],
+#app[data-atmosphere="sunset"] #hud [data-hud-mood="sunset"],
+#app[data-atmosphere="twilight"] #hud [data-hud-mood="twilight"],
+#app[data-atmosphere="night"] #hud [data-hud-mood="night"] { display: block; }
+
+#hud .world-mode-cycle {
+  width: 8px;
+  height: 12px;
+  color: var(--field-meta);
+  shape-rendering: crispEdges;
+}
+
+@media (max-width: 730px) {
+  #hud .world-settings kbd { display: none; }
+}
+
+@media (max-width: 550px) {
+  #hud .world-settings-text { display: none; }
+  #hud button.world-settings { justify-content: center; }
+  #hud .world-location {
+    grid-template-columns: 24px minmax(0,1fr);
+    gap: 4px;
+    padding-inline-end: 8px;
+  }
+  #hud .world-map-stamp { height: 24px; }
+  #hud #region { white-space: normal; }
+  #hud button.world-atmosphere { gap: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud button.world-instrument::before { transition: none; }
+}
