@@ -3,6 +3,7 @@ import { atmosphereModes, isAtmosphereMode } from '../core/contracts'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
 import { mapHeading } from '../minimap/MapProjection'
+import { SettingsMenu } from './settings/SettingsMenu'
 import { mountNeonCityStudio } from './neon-city/NeonCityStudio'
 import type { CityStudioView } from './neon-city/NeonCityStudio'
 import type { CityStudioPort } from '../visualization/neon-city/CityStudioModel.ts'
@@ -48,6 +49,7 @@ export class ExplorerHud {
   readonly #studioFromSettings = at<HTMLButtonElement>('settings-city-studio')
   readonly #studioFromCity = at<HTMLButtonElement>('city-open-studio')
   readonly #settings = at('settings-panel')
+  readonly #settingsMenu = new SettingsMenu(this.#settings)
   readonly #city = at('city-panel')
   readonly #fade = at('fade')
   readonly #heading = at('heading')
@@ -102,7 +104,7 @@ export class ExplorerHud {
     if (this.#panel === 'city-studio') this.#studio?.hide()
     this.#panel = panel
     this.syncPanel()
-    if (panel === 'settings') this.#atmosphere.focus({ preventScroll: true })
+    if (panel === 'settings') this.#settingsMenu.focus()
     if (panel === 'city') this.#cityReturn.focus({ preventScroll: true })
     if (panel === 'city-studio') this.#studio?.show()
   }
@@ -172,6 +174,7 @@ export class ExplorerHud {
   setMode(mode: AtmosphereMode): void {
     const next=atmosphereModes[(atmosphereModes.indexOf(mode)+1)%atmosphereModes.length]
     this.#atmosphere.value=mode
+    this.#settingsMenu.syncAtmosphere()
     this.#app.dataset.atmosphere=mode
     this.#modeLabel.textContent=moodLabels[mode]
     this.#mode.setAttribute('aria-label','Время суток: '+moodLabels[mode])
@@ -273,5 +276,5 @@ export class ExplorerHud {
     this.#cityStatus.textContent = reason
   }
 
-  dispose(): void { this.#studio?.dispose(); this.#abort.abort() }
+  dispose(): void { this.#studio?.dispose(); this.#settingsMenu.dispose(); this.#abort.abort() }
 }
