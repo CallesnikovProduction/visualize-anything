@@ -224,10 +224,11 @@ test('real LEFT approach, left-click Focused View, shared demo data and safe ret
     expect(now.respawns).toBe(0)
     track.push({leg:label,feet:now.player.feet,yaw:now.player.yaw,target:now.focused})
   }
-  // A stops in the safe inner lane, east of the left entry column.
-  await walk('KeyA', 'left from daylight spawn', 0, -5.68, -1)
+  // Brake at the inner edge of each lane; the faster player can still travel
+  // on a long software-GPU frame before the release event, then briefly coast.
+  await walk('KeyA', 'left from daylight spawn', 0, -5.20, -1)
   expect(Math.abs(track.at(-1).feet[2] - initial.player.feet[2])).toBeLessThan(.13)
-  await walk('KeyW', 'west bank to the stairs', 2, 3.62, -1)
+  await walk('KeyW', 'west bank to the stairs', 2, 4.48, -1)
   await walk('KeyA', 'left through the west entrance', 0, -15.25, -1)
   await expect(page.locator('#region')).toHaveText('AI City Sanctuary')
   expect((await snapshot(page)).player.feet[1]).toBeCloseTo(.48, 2)
