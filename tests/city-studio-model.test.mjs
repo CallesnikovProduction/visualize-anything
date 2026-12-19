@@ -110,3 +110,22 @@ test('malformed draft never discards valid publication; overlapping and duplicat
   stub.setItem(CITY_LOCAL_KEY, 'malformed')
   assert.equal(open(stub).model.snapshot().published, null)
 })
+
+test('a stale open tab cannot overwrite an existing approval with either draft autosave or another approval', () => {
+  const { model: first, stub } = open()
+  const stale = open(stub).model
+  first.add('one')
+  assert.equal(first.publish(), true)
+  const approved = stub.getItem(CITY_LOCAL_KEY)
+  assert.equal(stale.add('wide'), true)
+  assert.match(stale.snapshot().status, /Другая вкладка/)
+  assert.equal(stale.snapshot().draft.lots[0].catalogId, 'wide')
+  assert.equal(stale.publish(), false)
+  assert.equal(stub.getItem(CITY_LOCAL_KEY), approved)
+  const current = open(stub).model
+  assert.equal(current.snapshot().revision, 1)
+  assert.equal(current.snapshot().published.lots[0].catalogId, 'one')
+  assert.equal(current.add('wide'), true)
+  assert.equal(current.publish(), true)
+  assert.equal(open(stub).model.snapshot().revision, 2)
+})

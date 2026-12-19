@@ -141,10 +141,12 @@ export interface CitySave {
   readonly revision?: number
   readonly serial?: number
 }
+export type CitySaveOutcome = 'saved' | 'stale' | 'unavailable'
 export interface CityStorage {
   load(catalog: ReadonlyMap<string, CityCatalogDesign>): CitySave
-  save(save: Required<CitySave>): boolean
+  save(save: Required<CitySave>, expectedRevision: number, catalog: ReadonlyMap<string, CityCatalogDesign>): CitySaveOutcome
 }
+const staleDraft = 'Другая вкладка уже обновила алтарь. Твои изменения остались в этом сеансе; перезагрузи, чтобы открыть актуальную версию.'
 /** Draft remains editable if local storage is unavailable; publication requires a durable save. */
 export class CityStudioModel implements CityStudioPort {
   readonly #catalog: ReadonlyMap<string, CityCatalogDesign>
@@ -225,7 +227,7 @@ export class CityStudioModel implements CityStudioPort {
     if (!previous) return this.#reject('Нет изменений для отмены.')
     this.#draft = previous.draft
     this.#selectedId = previous.selectedId
-    this.#status = this.#save() ? 'Последнее изменение черновика отменено.' : 'Изменение отменено только в этом сеансе.'
+    this.#draftStatus('Последнее изменение черновика отменено.', 'Изменение отменено только в этом сеансе.')
     this.#notify()
     return true
   }
@@ -233,7 +235,9 @@ export class CityStudioModel implements CityStudioPort {
     if (samePlan(this.#draft, this.#published)) return this.#reject('Этот чертёж уже опубликован.')
     if (this.#revision >= Number.MAX_SAFE_INTEGER) return this.#reject('Достигнут предел версий города.')
     const published = planOf(this.#draft.lots), revision = this.#revision + 1
-    if (!this.#save(published, revision)) return this.#reject('Не удалось записать город на устройстве. Алтарь не изменён.')
+    const outcome = this.#save(published, revision)
+    if (outcome === 'stale') return this.#reject(staleDraft)
+    if (outcome === 'unavailable') return this.#reject('Не удалось записать город на устройстве. Алтарь не изменён.')
     this.#published = published
     this.#revision = revision
     this.#status = 'Город опубликован на западном алтаре.'
@@ -241,15 +245,19 @@ export class CityStudioModel implements CityStudioPort {
     return true
   }
 
-  #save(published = this.#published, revision = this.#revision): boolean {
-    return this.#storage.save({ draft: this.#draft, published, revision, serial: this.#serial })
+  #save(published = this.#published, revision = this.#revision): CitySaveOutcome {
+    return this.#storage.save({ draft: this.#draft, published, revision, serial: this.#serial }, this.#revision, this.#catalog)
+  }
+  #draftStatus(saved: string, unavailable: string): void {
+    const outcome = this.#save()
+    this.#status = outcome === 'saved' ? saved : outcome === 'stale' ? staleDraft : unavailable
   }
   #edit(lots: readonly CityLot[], selectedId: string | null, message: string): boolean {
     this.#undo.push({ draft: this.#draft, selectedId: this.#selectedId })
     if (this.#undo.length > 48) this.#undo.shift()
     this.#draft = planOf(lots)
     this.#selectedId = selectedId
-    this.#status = this.#save() ? message : 'Изменения доступны только в этом сеансе. Хранилище недоступно.'
+    this.#draftStatus(message, 'Изменения доступны только в этом сеансе. Хранилище недоступно.')
     this.#notify()
     return true
   }
