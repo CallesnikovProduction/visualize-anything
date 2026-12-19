@@ -248,7 +248,7 @@ export class ExplorerHud {
     at('city-collection').textContent = authored ? 'AI CITY SANCTUARY · ВЕРСИЯ ' + publication : 'AI CITY SANCTUARY · ДЕМОНСТРАЦИЯ'
     at('city-source').textContent = authored ?
       'На столе последняя опубликованная версия. Изменения в мастерской не видны здесь до утверждения.' :
-      'Обойди вокруг стола: здания и дуги связей стоят в трёхмерном пространстве. Город демонстрационный, он не подключён к живым агентам.'
+      'На алтаре показан демонстрационный город до первой публикации из мастерской.'
     this.updateCityDetails()
   }
 
