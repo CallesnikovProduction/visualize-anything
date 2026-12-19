@@ -17,6 +17,53 @@ function drive(c, seconds, active, fps = 60) {
 }
 const near = (a, b, eps = 1e-5) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 
+// Geometry regressions follow the same in-world coordinates regardless of pace.
+// Use small input steps and a firm cap so a blocked route cannot wait forever.
+function driveTo(c, key, axis, target, sign, inspect = () => {}) {
+  for (let i = 0; i < 120 * 9; i++) {
+    c.update(1 / 120, keys({ [key]: true }));
+    const pose = c.snapshot();
+    inspect(pose);
+    if ((pose.feet[axis] - target) * sign >= 0) return pose;
+  }
+  assert.fail(`Cannot reach ${target} on axis ${axis} using ${key}: ${c.snapshot().feet}`);
+}
+
+test("quick ground glide has progressive entry, bounded coast and precision crouch", () => {
+  const c = new PlayerController(flat);
+  const launch = -drive(c, .1, { forward: true }, 120).feet[2];
+  assert.ok(launch > .22 && launch < .39, "accelerates without an instant jump to top speed");
+  const travel = -drive(c, .9, { forward: true }, 120).feet[2];
+  assert.ok(travel > 4.20 && travel < 4.45, "moves briskly on a one-second flat run");
+  const brake = -drive(c, .30, {}, 120).feet[2] - travel;
+  assert.ok(brake > .13 && brake < .23, "brief coast settles before overshooting narrow paths");
+  const still = -drive(c, .30, {}, 120).feet[2] - travel - brake;
+  assert.ok(still >= 0 && still < .002, "stops without residual drifting");
+  const crouch = -drive(new PlayerController(flat), 1, { forward: true, crouch: true }).feet[2];
+  assert.ok(crouch > 1.3 && crouch < 1.5, "keeps slow precision movement while crouched");
+});
+
+test("camera floats over a stair without removing solid footing or downhill gravity", () => {
+  const c = new PlayerController({
+    ...flat, walkables: [...flat.walkables,{id:"low step",center:[0,.07,-1.7],size:[3,.14,1]}],
+  });
+  let last = c.snapshot(), stepped=false, fell=false, landed=false;
+  for(let i=0;i<150;i++) {
+    c.update(1/120,keys({forward:true}));
+    const pose=c.snapshot();
+    if(pose.feet[1]>last.feet[1]+.1) {
+      stepped=true;
+      near(pose.feet[1],.14);
+      assert.ok(pose.eye[1]-last.eye[1]<.03 && pose.grounded);
+    }
+    if(stepped&&pose.verticalVelocity<0) fell=true;
+    if(fell&&pose.grounded&&pose.feet[1]===0) landed=true;
+    last=pose;
+  }
+  assert.ok(stepped&&fell&&landed);
+  assert.ok(Math.abs(last.eye[1]-1.65)<.002);
+});
+
 test("movement matches across FPS and diagonals are normalized", () => {
   const results = [30, 60, 144].map(fps => {
     const c = new PlayerController(flat);
@@ -51,9 +98,9 @@ test("jump has takeoff, gravity, and no repeated jumps while held", () => {
 
 test("real route: left from spawn, dry western approach, all three risers, and a blocked table front", () => {
   const c = new PlayerController(worldLayout);
-  const turn = drive(c, 2.31, { left: true });
+  const turn = driveTo(c, "left", 0, -6.305, -1);
   assert.ok(turn.feet[0] < -6.3 && turn.feet[0] > -6.55);
-  const bank = drive(c, 2.67, { forward: true });
+  const bank = driveTo(c, "forward", 2, 3.39, -1);
   assert.ok(bank.feet[2] > 3.20 && bank.feet[2] < 3.42);
   near(bank.feet[1], 0);
 
@@ -70,21 +117,21 @@ test("real route: left from spawn, dry western approach, all three risers, and a
   near(contact.feet[0], -16.175 + .24, .001);
   assert.equal(contact.grounded, true);
 
-  const around = drive(c, .87, { forward: true });
+  const around = driveTo(c, "forward", 2, .91, -1);
   assert.ok(around.feet[2] < 1.05);
-  const rear = drive(c, 1.55, { left: true });
+  const rear = driveTo(c, "left", 0, -20.10, -1);
   assert.ok(rear.feet[0] < -19.5);
   near(rear.feet[1], .48);
 });
 
 test("the north cyan ruin remains an accessible overlook, not a duplicate temple", () => {
   const c = new PlayerController(worldLayout);
-  drive(c, 2.10, { right: true });
-  const bank = drive(c, 6.34, { forward: true });
+  driveTo(c, "right", 0, 5.78, 1);
+  const bank = driveTo(c, "forward", 2, -6.84, -1);
   assert.ok(bank.feet[0] > 5 && bank.feet[2] < -6.5);
   near(bank.feet[1], 0);
-  drive(c, 2.06, { left: true });
-  const apron = drive(c, .6, { forward: true });
+  driveTo(c, "left", 0, 3.35, -1);
+  const apron = driveTo(c, "forward", 2, -8.60, -1);
   near(apron.feet[1], 0);
   assert.ok(apron.feet[2] < -8.5);
   assert.equal(worldLayout.landmarks.filter(o => o.kind === "city-table").length, 1);
@@ -179,13 +226,13 @@ test("solid entrance pillars block while the east through-route stays clear", ()
 
 test("east outer lookout joins the old bank, is solid and walks back towards the main shore", () => {
   const c = new PlayerController({...worldLayout, spawn:{position:[6.3,0,0],yaw:0,pitch:0}});
-  const outer = drive(c, 1.82, {right:true});
+  const outer = driveTo(c, "right", 0, 11.30, 1);
   assert.ok(outer.feet[0] > 11.28 && outer.feet[0] < 12.5);
   near(outer.feet[1],0);
-  const crescent = drive(c, 1.23, {backward:true});
+  const crescent = driveTo(c, "backward", 2, 3.32, 1);
   assert.ok(crescent.feet[0] > 11 && crescent.feet[2] > 3 && crescent.feet[2] < 4.7);
   near(crescent.feet[1],0);
-  const inner = drive(c,1.57,{left:true});
+  const inner = driveTo(c, "left", 0, 7.12, -1);
   assert.ok(inner.feet[0] < 7.21);
   near(inner.feet[1],0);
 });

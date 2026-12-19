@@ -12,7 +12,13 @@ const stepHeight = 0.23;
 const stepTime = 1 / 120;
 const gravity = 14;
 const takeoff = 4.25;
-const pace = 2.8;
+// Fast traversal without a sprint mode. Rates are exponential (s⁻¹) so the
+// short coast and directional response stay consistent across frame rates.
+const pace = 4.45;
+const groundDrive = 26;
+const groundBrake = 24;
+const airDrive = 11;
+const stairCameraSettle = 17;
 const crouchPace = 1.45;
 const eps = 1e-6;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
@@ -79,6 +85,7 @@ export class PlayerController {
   private speedZ = 0;
   private verticalVelocity = 0;
   private eyeOffset = standingEye;
+  private stairCameraOffset = 0;
   private grounded = false;
   private crouched = false;
   private pressedJump = false;
@@ -106,13 +113,14 @@ export class PlayerController {
     this.pitch = this.spawn.pitch;
     this.speedX = this.speedZ = this.verticalVelocity = this.accumulator = 0;
     this.eyeOffset = standingEye;
+    this.stairCameraOffset = 0;
     this.grounded = this.field.floor(x, z, y + eps, y - .004) !== undefined;
     this.crouched = this.pressedJump = this.pendingJump = false;
   }
 
   snapshot(): PlayerSnapshot {
     const feet: Vec3 = [this.feet.x, this.feet.y, this.feet.z];
-    const eye: Vec3 = [this.feet.x, this.feet.y + this.eyeOffset, this.feet.z];
+    const eye: Vec3 = [this.feet.x, this.feet.y + this.eyeOffset + this.stairCameraOffset, this.feet.z];
     return { feet, eye, yaw: this.yaw, pitch: this.pitch, grounded: this.grounded,
       crouched: this.crouched, verticalVelocity: this.verticalVelocity };
   }
@@ -142,6 +150,7 @@ export class PlayerController {
     const step = this.grounded ? this.field.step(x, feet.y, z, height) : undefined;
     if (step !== undefined) {
       feet[key] += delta;
+      this.stairCameraOffset -= step - feet.y;
       feet.y = step;
       return;
     }
@@ -170,7 +179,9 @@ export class PlayerController {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const targetX = (c * beside - s * ahead) * speed;
     const targetZ = (-s * beside - c * ahead) * speed;
-    const response = 1 - Math.exp(-stepTime * (this.grounded ? 34 : 11));
+    const driving = ahead !== 0 || beside !== 0;
+    const steeringRate = this.grounded ? driving ? groundDrive : groundBrake : airDrive;
+    const response = 1 - Math.exp(-stepTime * steeringRate);
     this.speedX += (targetX - this.speedX) * response;
     this.speedZ += (targetZ - this.speedZ) * response;
 
@@ -200,6 +211,9 @@ export class PlayerController {
 
     const eyeTarget = this.crouched ? crouchEye : standingEye;
     this.eyeOffset += (eyeTarget - this.eyeOffset) * (1 - Math.exp(-stepTime * 15));
+    // Feet clear a stair immediately for collision, while the camera reaches
+    // that new height without a hard cut. Gravity alone controls drops/jumps.
+    this.stairCameraOffset *= Math.exp(-stepTime * stairCameraSettle);
     // Progressive crouch outside a passage; clamp to avoid sending eye through its lintel.
     const ceiling = this.field.ceiling(feet.x, feet.z, feet.y + height - .01, feet.y + this.eyeOffset + .035);
     if (ceiling !== undefined) this.eyeOffset = Math.min(this.eyeOffset, ceiling - feet.y - .035);
