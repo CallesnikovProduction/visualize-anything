@@ -4,7 +4,7 @@
   --nc-ink:#f2ecff;
   --nc-muted:#c0b9d1;
   --nc-frame:#6c5a91;
-  --nc-rim:#c9a0f4;
+  --nc-rim:#dfbaff;
   --nc-dark:#121224;
   --nc-control:#211c36;
   --nc-keyline:#4c3e6c;
@@ -43,7 +43,7 @@
   z-index:2;
   color:var(--nc-rim);
   pointer-events:none;
-  filter:drop-shadow(0 0 4px #a366fa80);
+  filter:drop-shadow(0 0 3px #be7effc0) drop-shadow(0 0 8px #8f4afa65);
 }
 .nc-corner::before,.nc-corner::after { content:""; position:absolute; }
 .nc-corner::before {
@@ -103,7 +103,7 @@
   color:#fff0ff;
   border-color:#be99f0;
   background:linear-gradient(180deg,#302144,#3e2660 78%,#563381 78%);
-  box-shadow:inset 0 -2px #c28dff;
+  box-shadow:inset 0 -2px #dca9ff,inset 0 0 9px #b785f078,0 0 12px #884aea45;
 }
 .nc-key:focus-visible,.nc-mode:focus-visible,.nc-category:focus-visible,.nc-stock-card:focus-visible,
 .city-studio-screen select:focus-visible,.city-studio-screen input:focus-visible,.nc-stock-list:focus-visible {
@@ -164,7 +164,7 @@
   padding:3px;
   border:1px solid #a181d6;
   background:#121020;
-  box-shadow:0 0 0 1px #32254f,0 0 14px #7f49c431;
+  box-shadow:inset 0 0 0 1px #6b428a,0 0 0 1px #32254f,0 0 17px #9c58f23e;
 }
 .nc-aperture-header,.nc-plate {
   display:flex;
@@ -273,7 +273,7 @@
   color:#fff2ff;
   background:linear-gradient(#3f205e,#643692);
   border-color:#c896fa;
-  box-shadow:inset 0 -2px #d4a3ff,0 0 9px #965ce655;
+  box-shadow:inset 0 -2px #e4b7ff,inset 0 0 10px #ca88fc80,0 0 12px #965ce676;
   font-size:clamp(.66rem,.98vw,.85rem);
 }
 .nc-commit #city-studio-publish:hover:not(:disabled) { background:#8051b4; }

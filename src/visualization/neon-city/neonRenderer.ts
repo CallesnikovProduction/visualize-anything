@@ -298,7 +298,9 @@ export function mountNeonRenderer(host:HTMLElement) {
     const width=Math.max(2,Math.round(cssWidth*sample)),height=Math.max(2,Math.round(cssHeight*sample))
     view.width=staticScene.width=width;view.height=staticScene.height=height
     const lots=scene.lots, {minX,maxX,minZ,maxZ,cx,cz,span}=sizeBounds(lots)
-    const scale=Math.min(width*.91/span,height*.84/(span*floor+5.25))*zoom, ox=width*.505,oy=height*.66
+    const wide = width / height > 1.25
+    const scale=Math.min(width*(wide?.98:.93)/span,height*(wide?.95:.87)/(span*floor+5.25))*zoom
+    const ox=width*.505,oy=height*(wide?.635:.63)
     const project:Project=(x,y,z)=>[ox+((x-cx)-(z-cz))*scale,oy+((x-cx)+(z-cz))*scale*floor-y*scale]
     atmosphereGrid(paint,project,width,height,cx,cz)
     reflect(paint,project,lots,span)

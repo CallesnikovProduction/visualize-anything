@@ -355,7 +355,9 @@ export class ExplorerApplication {
     const dt = Math.min(simDt, .075)
     this.#elapsed += dt
     this.#hud.tickCityStudio(this.#elapsed)
-    if (this.#qaHold) {
+    // The full-screen studio uses Canvas2D. Keep the last Three.js frame behind it
+    // rather than redrawing the same inaccessible world under the editor.
+    if (this.#qaHold || (this.#ready && this.#hud.panel === 'city-studio')) {
       this.#frame = requestAnimationFrame(this.step)
       return
     }
