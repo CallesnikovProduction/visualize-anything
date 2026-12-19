@@ -105,6 +105,15 @@ test.describe('mobile Neon City Studio editor',()=>{
       expect(snapshot.targets.every(([w,h])=>w>=44&&h>=44)).toBe(true)
     }
     await verify()
+    // Compare settled pixels at a fixed layout without selecting/skipping to any QA scene.
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    const canvas=page.locator('#neon-studio-viewport canvas')
+    await expect(canvas).toBeVisible()
+    await page.waitForTimeout(300)
+    const dimensions=await canvas.evaluate(node=>[node.width,node.height])
+    const firstFrame=await canvas.evaluate(node=>node.toDataURL())
+    await expect.poll(()=>canvas.evaluate(node=>node.toDataURL()),{timeout:5000}).not.toBe(firstFrame)
+    expect(await canvas.evaluate(node=>[node.width,node.height])).toEqual(dimensions)
     await take(page,'neon-studio-mobile.png',info)
     await page.setViewportSize({width:320,height:680})
     await verify()
