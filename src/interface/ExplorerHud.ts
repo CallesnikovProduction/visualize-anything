@@ -3,9 +3,6 @@ import { atmosphereModes, isAtmosphereMode } from '../core/contracts'
 import type { RenderQuality } from '../engine/rendering/ViewportRenderer'
 import type { InformationAnchor } from '../interaction/SpatialInteraction'
 import { mapHeading } from '../minimap/MapProjection'
-import { HologramGallery } from './agents/HologramGallery'
-import { HologramPreferenceStore } from './agents/HologramPreferences'
-import './agents/gallery.css'
 import { mountNeonCityStudio } from './neon-city/NeonCityStudio'
 import type { CityStudioView } from './neon-city/NeonCityStudio'
 import type { CityStudioPort } from '../visualization/neon-city/CityStudioModel.ts'
@@ -18,7 +15,7 @@ const at = <T extends HTMLElement>(id: string): T => {
   return node as T
 }
 
-type Panel = 'entry' | 'settings' | 'city' | 'city-studio' | 'agents' | 'map' | 'none'
+type Panel = 'entry' | 'settings' | 'city' | 'city-studio' | 'map' | 'none'
 interface CityInfoNode { id:string; label:string; kind:string; detail?:string }
 interface HudActions {
   enter(): void
@@ -52,11 +49,6 @@ export class ExplorerHud {
   readonly #studioFromCity = at<HTMLButtonElement>('city-open-studio')
   readonly #settings = at('settings-panel')
   readonly #city = at('city-panel')
-  readonly #agents = at('agents-panel')
-  readonly #settingsAgents = at<HTMLButtonElement>('settings-agents')
-  readonly #cityAgents = at<HTMLButtonElement>('city-agents')
-  readonly #agentReturn = at<HTMLButtonElement>('agents-return')
-  readonly #gallery = new HologramGallery(this.#agents, new HologramPreferenceStore(() => window.localStorage))
   readonly #fade = at('fade')
   readonly #heading = at('heading')
   readonly #region = at('region')
@@ -72,7 +64,6 @@ export class ExplorerHud {
   #cityLinks: readonly {from:string;to:string}[] = []
   #tipsDismissed=false
   #panel: Panel = 'entry'
-  #agentInvoker?: { panel: 'settings' | 'city'; trigger: HTMLButtonElement }
   #entryInvoker: HTMLElement | undefined
   #pointerLocked = false
   #isEntering = false
@@ -89,9 +80,6 @@ export class ExplorerHud {
     this.#cityNode.addEventListener('change', this.updateCityDetails, opts)
     this.#studioFromSettings.addEventListener('click', () => this.openCityStudio('settings', this.#studioFromSettings), opts)
     this.#studioFromCity.addEventListener('click', () => this.openCityStudio('city', this.#studioFromCity), opts)
-    this.#settingsAgents.addEventListener('click', () => this.openAgents('settings', this.#settingsAgents), opts)
-    this.#cityAgents.addEventListener('click', () => this.openAgents('city', this.#cityAgents), opts)
-    this.#agentReturn.addEventListener('click', () => this.backFromAgents(), opts)
     for (const trigger of [this.#settingsButton, this.#entrySettings]) {
       trigger.addEventListener('click', () => actions.settings(trigger), opts)
     }
@@ -116,7 +104,6 @@ export class ExplorerHud {
     this.syncPanel()
     if (panel === 'settings') this.#atmosphere.focus({ preventScroll: true })
     if (panel === 'city') this.#cityReturn.focus({ preventScroll: true })
-    if (panel === 'agents') this.#gallery.focus()
     if (panel === 'city-studio') this.#studio?.show()
   }
 
@@ -138,20 +125,6 @@ export class ExplorerHud {
     if (this.#panel !== 'city-studio') return
     const origin = this.#studioInvoker
     this.#studioInvoker = undefined
-    this.show(origin?.panel ?? 'settings')
-    if (origin?.trigger.isConnected) origin.trigger.focus({preventScroll:true})
-  }
-
-  private openAgents(panel: 'settings' | 'city', trigger: HTMLButtonElement): void {
-    if (this.#panel !== panel) return
-    this.#agentInvoker = {panel, trigger}
-    this.show('agents')
-  }
-
-  backFromAgents(): void {
-    if (this.#panel !== 'agents') return
-    const origin = this.#agentInvoker
-    this.#agentInvoker = undefined
     this.show(origin?.panel ?? 'settings')
     if (origin?.trigger.isConnected) origin.trigger.focus({preventScroll:true})
   }
@@ -211,9 +184,8 @@ export class ExplorerHud {
     this.#entry.hidden = this.#panel !== 'entry'
     this.#settings.hidden = this.#panel !== 'settings'
     this.#city.hidden = this.#panel !== 'city'
-    this.#agents.hidden = this.#panel !== 'agents'
     this.#entry.inert = this.#isEntering
-    const modal = this.#panel === 'settings' || this.#panel === 'city' || this.#panel === 'city-studio' || this.#panel === 'agents' || this.#panel === 'map'
+    const modal = this.#panel === 'settings' || this.#panel === 'city' || this.#panel === 'city-studio' || this.#panel === 'map'
     const hudLocked = modal || this.#pointerLocked || this.#isEntering
     this.#mode.inert = this.#settingsButton.inert = hudLocked
     this.#settingsButton.setAttribute('aria-expanded', String(this.#panel === 'settings'))
@@ -222,7 +194,7 @@ export class ExplorerHud {
 
   private readonly trapDialogFocus = (event: KeyboardEvent) => {
     if (event.key !== 'Tab') return
-    const panel = this.#panel === 'settings' ? this.#settings : this.#panel === 'city' ? this.#city : this.#panel === 'city-studio' ? this.#studio?.panel : this.#panel === 'agents' ? this.#agents : undefined
+    const panel = this.#panel === 'settings' ? this.#settings : this.#panel === 'city' ? this.#city : this.#panel === 'city-studio' ? this.#studio?.panel : undefined
     if (!panel) return
     const items = Array.from(panel.querySelectorAll<HTMLElement>('button:not([disabled]),select:not([disabled]),input:not([disabled]),summary,a[href],[tabindex="0"]'))
       .filter(item => item.getClientRects().length > 0)
@@ -301,5 +273,5 @@ export class ExplorerHud {
     this.#cityStatus.textContent = reason
   }
 
-  dispose(): void { this.#studio?.dispose(); this.#gallery.dispose(); this.#abort.abort() }
+  dispose(): void { this.#studio?.dispose(); this.#abort.abort() }
 }
