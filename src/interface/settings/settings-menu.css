@@ -460,7 +460,7 @@
     width:100%;
     min-height:165px;
     transform:none;
-    mask-image:linear-gradient(#000e 0 52%,#000b 69%,transparent 100%);
+    mask-image:linear-gradient(transparent,#000a 8%,#000e 16% 52%,#000b 69%,transparent);
     mask-composite:add;
   }
   .settings-heading {
