@@ -101,6 +101,7 @@
       <select id="quality"><option value="balanced">Сбалансированная</option><option value="low">Облегчённая</option><option value="high">Высокая</option></select>
       <label class="map-setting-row hud-mode" for="hide-hud"><span>Скрывать HUD в мире <kbd>H</kbd></span><input id="hide-hud" type="checkbox"></label>
       <div id="minimap-preferences"></div>
+      <button id="settings-agents" class="agent-launch quiet" type="button" aria-controls="agents-panel">Голограммы агентов <span aria-hidden="true">↗</span></button>
       <button id="resume" class="primary" type="button" disabled>
         <span id="resume-label">Назад к входу</span>
         <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
@@ -116,11 +117,74 @@
       <label for="city-node">Элемент демонстрационной модели</label>
       <select id="city-node"></select>
       <p class="feedback" id="city-details" aria-live="polite"></p>
+      <button id="city-agents" class="agent-launch quiet" type="button" aria-controls="agents-panel">Голограммы агентов <span aria-hidden="true">↗</span></button>
       <button id="city-return" class="primary" type="button">
         <span>Вернуться к столу</span>
         <svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
       </button>
       <p class="feedback" id="city-status" role="status"></p>
+    </div>
+  </section>
+  <section id="agents-panel" class="dialog agents-dialog" role="dialog" aria-modal="true" aria-labelledby="agents-title" aria-describedby="agents-source" hidden>
+    <div class="panel-card agents-card">
+      <header class="agents-header">
+        <div>
+          <p class="eyebrow"><span class="indicator" aria-hidden="true"></span> Святилище · Голографическая станция</p>
+          <h2 id="agents-title">Голограммы агентов</h2>
+          <p id="agents-source">Локальная демонстрация. Не подключена к работающим агентам.</p>
+        </div>
+      </header>
+      <div class="agents-workspace">
+        <div class="agent-stage">
+          <div class="agent-stage-id"><span>ПРОЕКЦИЯ</span><span>DEMO · 01</span></div>
+          <div id="agent-preview" class="agent-preview" aria-hidden="true">
+            <div class="agent-projector">
+              <svg class="agent-plane" viewBox="0 0 360 260"><g fill="none" stroke="currentColor">
+                <path d="M37 192h286M57 203h246m-219 12h192m-162 10h133" opacity=".34"/>
+                <ellipse cx="180" cy="188" rx="112" ry="33" opacity=".60"/>
+                <ellipse cx="180" cy="188" rx="90" ry="24" opacity=".26"/>
+                <path d="M180 144v81M115 153l-49 61m181-61 49 61" opacity=".26"/>
+              </g></svg>
+              <svg id="agent-projection" class="agent-projection" viewBox="0 0 360 260">
+                <g id="agent-emitter"></g>
+                <g class="agent-spin"><g class="agent-orbit"><ellipse cx="180" cy="132" rx="108" ry="55"/><ellipse cx="180" cy="132" rx="84" ry="85"/><path d="M68 132h224m-112-104v190"/></g>
+                  <g id="agent-mesh"></g>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <div class="agent-view-tools" aria-label="Управление проекцией">
+            <button type="button" class="quiet" id="agent-turn-left" aria-label="Повернуть влево">↶</button>
+            <button type="button" class="quiet" id="agent-turn-right" aria-label="Повернуть вправо">↷</button>
+            <button type="button" class="quiet" id="agent-zoom-out" aria-label="Уменьшить проекцию">−</button>
+            <button type="button" class="quiet" id="agent-zoom-in" aria-label="Увеличить проекцию">+</button>
+            <button type="button" class="quiet" id="agent-view-reset">Сброс вида</button>
+          </div>
+        </div>
+        <aside class="agent-inspector" aria-label="Настройки и карточка агента">
+          <div class="agent-info" aria-live="polite">
+            <p class="agent-role" id="agent-role"></p>
+            <h3 id="agent-name"></h3>
+            <p id="agent-description"></p>
+          </div>
+          <label for="agent-select">Выбранный агент</label>
+          <select id="agent-select"></select>
+          <details class="agent-options">
+            <summary>Вид и список</summary>
+            <div class="agent-form">
+              <div><label for="agent-palette">Свечение</label><select id="agent-palette"><option value="violet">Фиолетовое</option><option value="cyan">Бирюзовое</option><option value="amber">Янтарное</option></select></div>
+              <div><label for="agent-style">Форма</label><select id="agent-style"><option value="line">Контуры</option><option value="solid">Заливка</option></select></div>
+              <label class="agent-check"><input id="agent-motion" type="checkbox"> Лёгкое движение</label>
+              <fieldset><legend>Показывать в списке</legend><div class="agent-roster" id="agent-roster"></div><small id="agent-roster-status" aria-live="polite"></small></fieldset>
+              <button id="agent-reset" class="quiet" type="button">Сбросить настройки</button>
+            </div>
+          </details>
+        </aside>
+      </div>
+      <nav id="agent-registry" class="agent-registry" aria-label="Агенты демонстрации"></nav>
+      <footer class="agents-footer">
+        <button id="agents-return" class="primary" type="button"><span>Назад</span><svg class="arrow" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+      </footer>
     </div>
   </section>
   <div id="fade" class="fade" aria-hidden="true"></div>

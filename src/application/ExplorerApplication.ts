@@ -106,7 +106,7 @@ export class ExplorerApplication {
           this.#entryTransition.cancel()
           this.#hud.entering(false)
           this.#lastUnlock = performance.now()
-          if (this.#hud.panel !== 'city' && this.#hud.panel !== 'map') this.#hud.show(this.#played ? 'settings' : 'entry')
+          if (this.#hud.panel !== 'city' && this.#hud.panel !== 'map' && this.#hud.panel !== 'agents') this.#hud.show(this.#played ? 'settings' : 'entry')
         }
       },
       () => this.inspect(),
@@ -125,7 +125,7 @@ export class ExplorerApplication {
       onHudHidden: hidden => this.setHudHidden(hidden),
     })
     this.#hud.viewport.addEventListener('pointerlockerror', () => {
-      if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
+      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents') this.#hud.show(this.#played ? 'settings' : 'entry')
       this.#hud.error('Курсор не захвачен. Попробуй ещё раз в браузере с мышью и клавиатурой.')
     }, { signal: this.#abort.signal })
     window.addEventListener('keydown', e => {
@@ -151,6 +151,7 @@ export class ExplorerApplication {
       }
       if (e.key !== 'Escape') return
       if (this.#hud.panel === 'map') { e.preventDefault(); this.closeMap() }
+      else if (this.#hud.panel === 'agents') { e.preventDefault(); this.#hud.backFromAgents() }
       else if (this.#hud.panel === 'city') this.capture()
       else if (this.#hud.panel === 'settings') {
         if (!this.#played || performance.now() - this.#lastUnlock > 180) this.resumeSettings()
@@ -164,10 +165,10 @@ export class ExplorerApplication {
   }
 
   capture(): void {
-    if (!this.#ready || this.#entryTransition.active) return
+    if (!this.#ready || this.#entryTransition.active || this.#hud.panel === 'agents') return
     this.#hud.error('')
     void this.#input.capture().catch(() => {
-      if (this.#hud.panel !== 'city') this.#hud.show(this.#played ? 'settings' : 'entry')
+      if (this.#hud.panel !== 'city' && this.#hud.panel !== 'agents') this.#hud.show(this.#played ? 'settings' : 'entry')
       const action = this.#hud.panel === 'city' ? '«Вернуться к столу»' : this.#played ? '«Вернуться в мир»' : '«Войти в мир»'
       this.#hud.error('Курсор не захвачен. Повтори действие ' + action + ' в браузере с мышью.')
     })
